@@ -86,10 +86,21 @@ byte ending in `E` (e.g. `0E`, `3E`) stays blank.
 
 **The panel's own description** (its HID report descriptor, read on Lewis's panel): the input message is 3 bytes,
 20 one-bit switches plus 4 more bits; the display message is 12 bytes, laid out as 10 digit bytes, 8 light bits,
-then the last byte as **5 bits + 3 bits**. So the "spare" byte is declared as two groups, not one unused byte; no
-visible effect has been found for it yet. Asking the panel to read its display message back returns its 3-byte
-**input** state instead (`10 00 00`, which decodes as the dial on CRS and
-nothing pressed; not yet confirmed against where the dial actually was). If you find something new (for
+then the last byte as **5 bits + 3 bits**. With usages (what each field is declared to be):
+
+| Bits | Fields | Declared as |
+|---|---|---|
+| input 0-19 | 20 x 1 bit | Button page, buttons 1-20 (the selector, knob, buttons, levers) |
+| input 20-23 | 4 x 1 bit | padding |
+| feature 0-79 | 10 x 8 bits | Generic Desktop usages 1-10 (the ten digits) |
+| feature 80-87 | 8 x 1 bit | LED page, LEDs 1-8 (the button lights) |
+| feature 88-92 | 5 x 1 bit | **Button page, buttons 1-5**: the same usages as the five selector positions |
+| feature 93-95 | 3 x 1 bit | padding |
+
+So the "spare" byte is not padding: its low five bits are declared as the five selector positions. What the panel
+does with them is not known yet (no visible effect found so far). Asking the panel to read its display message back
+returns its 3-byte **input** state instead: `10 00 00` with the dial on CRS (confirmed), so a page can learn the
+selector position right after connecting, before anything is touched. If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 
