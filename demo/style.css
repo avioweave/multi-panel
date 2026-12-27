@@ -16,3 +16,9 @@ canvas { display: block; width: 100%; max-width: 900px; height: auto; touch-acti
 .lab .bytes label { display: flex; flex-direction: column; align-items: center; }
 .lab input { width: 2.6em; text-align: center; font-family: ui-monospace, monospace; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 4px; }
 .lab .now { font-family: ui-monospace, monospace; color: #ffd166; }
+.lab .group { border: 1px solid #30363d; border-radius: 8px; margin: 8px 0; padding: 6px 10px; }
+.lab .group legend { color: #ffd166; padding: 0 4px; }
+.lab .byterow { display: flex; gap: 6px; font-size: 12px; color: #8b949e; margin: 4px 0; }
+.lab .byterow label { display: flex; flex-direction: column; align-items: center; min-width: 4.2em; }
+.lab .stepper { display: flex; align-items: center; gap: 10px; }
+.lab .stepper .now { min-width: 15em; text-align: center; }

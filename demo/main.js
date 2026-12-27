@@ -22,7 +22,7 @@ function wire(panel, label) {
   panel.addEventListener('mode', (e) => { panel.userData.mode = e.detail.mode; log(`${label}: selector → ${e.detail.mode}`); });
   panel.addEventListener('knob', (e) => { turnKnob(ap, modeOf(panel), e.detail.delta); log(`${label}: knob ${e.detail.delta > 0 ? '+1 (clockwise)' : '-1'}${modeOf(panel) ? '' : ' (turn the selector once first)'}`); });
   panel.addEventListener('button', (e) => { if (e.detail.pressed) { pressButton(ap, e.detail.control); } log(`${label}: ${e.detail.control} ${e.detail.pressed ? 'pressed' : 'released'}`); });
-  panel.addEventListener('autothrottle', (e) => { setAutoThrottle(ap, e.detail.armed); log(`${label}: auto throttle ${e.detail.armed ? 'ARM' : 'OFF'}`); });
+  panel.addEventListener('autothrottle', (e) => { panel.userData.autoThrottle = null; setAutoThrottle(ap, e.detail.armed); log(`${label}: auto throttle ${e.detail.armed ? 'ARM' : 'OFF'}`); });
   panel.addEventListener('flaps', (e) => { moveFlaps(ap, e.detail.position); log(`${label}: flaps lever ${e.detail.position}`); });
   panel.addEventListener('trim', (e) => { turnTrim(ap, e.detail.delta); panel.userData.trimTurns += e.detail.delta; log(`${label}: trim ${e.detail.delta > 0 ? 'nose up' : 'nose down'}`); });
   panel.addEventListener('error', (e) => log(`${label}: ⚠ ${e.detail.message}`));
@@ -46,9 +46,9 @@ function pageControls(panel, label) {
     setMode: (m) => { if (modeOf(panel) !== m) { panel.userData.mode = m; log(`${label}: selector → ${m} (on screen)`); } },
     turn: (d) => { turnKnob(ap, modeOf(panel), d); log(`${label}: knob ${d > 0 ? '+1 (clockwise)' : '-1'} (on screen)`); },
     trim: (d) => { turnTrim(ap, d); panel.userData.trimTurns += d; log(`${label}: trim ${d > 0 ? 'nose up' : 'nose down'} (on screen)`); },
-    toggleAutoThrottle: () => { setAutoThrottle(ap, !ap.autoThrottle); log(`${label}: auto throttle ${ap.autoThrottle ? 'ARM' : 'OFF'} (on screen)`); },
+    toggleAutoThrottle: () => { setAutoThrottle(ap, !ap.autoThrottle); panel.userData.autoThrottle = ap.autoThrottle; log(`${label}: auto throttle ${ap.autoThrottle ? 'ARM' : 'OFF'} (on screen)`); },
     press: (n) => { pressButton(ap, n); log(`${label}: ${n} pressed (on screen)`); }, release: () => {},
-    flaps: (pos) => { moveFlaps(ap, pos); if (pos !== 'center') log(`${label}: flaps lever ${pos} (on screen)`); },
+    flaps: (pos) => { moveFlaps(ap, pos); panel.userData.flaps = pos === 'center' ? null : pos; if (pos !== 'center') log(`${label}: flaps lever ${pos} (on screen)`); },
   };
 }
 
@@ -100,25 +100,30 @@ function addLab(container, panel, label) {
   const box = document.createElement('details');
   box.className = 'lab';
   box.innerHTML = `<summary>Display lab: send raw bytes (find out what each value lights)</summary>
-    <p class="hint">Digit bytes 0-9 show that digit, 0E a minus, 0F blank (per the sources). Anything else is
-      undocumented: try it and note what you see. Pick a byte and a range (from/to, hex; default 00-FF) to step
-      through: "Auto" steps once a second,
-      "Pause" stops on the current value, "◀ Prev" and "Next ▶" step one value by hand (the left and right arrow keys
-      do the same while the lab is open). The picture shows the value sent under each digit. "Back to autopilot"
-      returns the panel to normal.</p>
-    <div class="bytes"></div>
-    <p><button type="button" class="send">Send these bytes</button>
-       Step byte <select class="which"></select>
-       from <input type="text" class="lo" size="2" maxlength="2" value="00" title="lowest value to step through (hex)">
-       to <input type="text" class="hi" size="2" maxlength="2" value="ff" title="highest value to step through (hex)">
-       <button type="button" class="prev" title="One value down (left arrow)">◀ Prev</button>
-       <button type="button" class="auto">▶ Auto</button>
-       <button type="button" class="next" title="One value up (right arrow)">Next ▶</button>
-       <button type="button" class="stop">Back to autopilot</button> <span class="now"></span></p>`;
+    <p class="hint">Digit bytes show their last hex digit when it is 0-9 (seen on hardware), 0E a minus, 0F blank.
+      Anything else is undocumented: try it and note what you see. The picture shows the value sent under each digit.
+      "Back to autopilot" returns the panel to normal.</p>
+    <fieldset class="group"><legend>Send these bytes</legend>
+      <div class="byterow top"></div><div class="byterow bottom"></div><div class="byterow other"></div>
+      <p><button type="button" class="send">Send these bytes</button>
+         <button type="button" class="stop">Back to autopilot</button></p>
+    </fieldset>
+    <fieldset class="group"><legend>Step one byte</legend>
+      <p>Byte <select class="which"></select>
+         from <input type="text" class="lo" size="2" maxlength="2" value="00" title="lowest value to step through (hex)">
+         to <input type="text" class="hi" size="2" maxlength="2" value="ff" title="highest value to step through (hex)">
+         <span class="hint">Auto steps once a second; Prev/Next step by hand (left/right arrow keys too, space = Auto/Pause).
+         Steps wrap around inside the range.</span></p>
+      <p class="stepper"><button type="button" class="prev" title="One value down (left arrow)">◀ Prev</button>
+         <span class="now">--</span>
+         <button type="button" class="next" title="One value up (right arrow)">Next ▶</button>
+         <button type="button" class="auto">▶ Auto</button></p>
+    </fieldset>`;
+  const rowFor = (i) => (i < 5 ? '.top' : i < 10 ? '.bottom' : '.other');
   const inputs = BYTE_NAMES.map((name, i) => {
     const l = document.createElement('label');
     l.innerHTML = `${name}<input type="text" size="2" maxlength="2" value="${i < 10 ? '0f' : '00'}">`;
-    box.querySelector('.bytes').append(l);
+    box.querySelector(rowFor(i)).append(l);
     box.querySelector('.which').append(new Option(name, i));
     return l.querySelector('input');
   });
@@ -127,7 +132,7 @@ function addLab(container, panel, label) {
   const autoBtn = box.querySelector('.auto');
   let timer = null;
   const send = (bytes) => { panel.sendRaw(bytes); panel.userData.raw = Uint8Array.from(bytes); };
-  const show = () => { const i = which(), v = read()[i], [lo, hi] = range(), h = (x) => x.toString(16).padStart(2, '0'); box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${h(v)} (${v}) · range ${h(lo)}-${h(hi)}${timer ? '' : ' · paused'}`; };
+  const show = () => { const i = which(), v = read()[i], [lo, hi] = range(), h = (x) => x.toString(16).padStart(2, '0'); box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${h(v)} (${v}) · ${h(lo)}-${h(hi)}${timer ? '' : ' · paused'}`; };
   // the from/to range (hex); swapped if entered backwards
   const hex = (sel, dflt) => { const v = parseInt(box.querySelector(sel).value, 16); return Number.isFinite(v) ? v & 0xff : dflt; };
   const range = () => { const a = hex('.lo', 0), b = hex('.hi', 255); return a <= b ? [a, b] : [b, a]; };
@@ -150,7 +155,7 @@ function addLab(container, panel, label) {
     if (e.key === 'ArrowRight') { pause(); step(1); e.preventDefault(); }
     if (e.key === ' ') { timer ? pause() : auto(); e.preventDefault(); }
   });
-  box.querySelector('.stop').onclick = () => { pause(); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = ''; log(`${label}: back to autopilot`); };
+  box.querySelector('.stop').onclick = () => { pause(); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = '--'; log(`${label}: back to autopilot`); };
   container.append(box);
 }
 
@@ -209,7 +214,7 @@ function tick() {
     const d = displayFor(ap, modeOf(p));
     p.setDisplay(d.top, d.bottom);               // unchanged values are not sent again, so this is cheap
     p.setLeds(ap.lights);
-    drawPicture(p.userData.ctx, { state: { ...p.state, mode: modeOf(p) }, shown: p.shown, trimTurns: p.userData.trimTurns, raw: p.userData.raw });
+    drawPicture(p.userData.ctx, { state: { ...p.state, mode: modeOf(p), autoThrottle: p.userData.autoThrottle ?? p.state.autoThrottle, flaps: p.userData.flaps ?? p.state.flaps }, shown: p.shown, trimTurns: p.userData.trimTurns, raw: p.userData.raw });
     const hint = p.userData.card?.querySelector('.hint');
     if (hint) hint.textContent = modeOf(p) ? `Selector on ${modeOf(p)}. You can also click or drag the picture.` : 'Turn the mode selector once so the page knows where it points (the panel only reports changes).';
   }
