@@ -6,7 +6,7 @@ export const PICTURE_W = 900, PICTURE_H = 320;
 const RED = '#ff4a2f', RED_OFF = '#331410';
 const AMBER = '#ffa53a', AMBER_OFF = '#4a3018', WHITE = '#f4f4ee', WHITE_OFF = '#4a4c50';
 const SELECTOR = { x: 105, y: 140, r: 34, labelR: 66 };
-// Real panel (Lewis, Dec 27 2026): ALT at the top, then VS, IAS, HDG on the left, CRS at the lower left.
+// Real panel (checked on hardware, Dec 2026): ALT at the top, then VS, IAS, HDG on the left, CRS at the lower left.
 const MODE_ANGLES = { ALT: 270, VS: 240, IAS: 210, HDG: 180, CRS: 150 };   // degrees, screen coordinates (y down)
 const DISPLAY = { x: 185, y: 40, w: 320, h: 165 };
 const KNOB = { x: 585, y: 125, r: 46 };
@@ -54,7 +54,7 @@ export function drawPicture(ctx, view) {
     ctx.beginPath(); ctx.moveTo(SELECTOR.x, SELECTOR.y); ctx.lineTo(px, py); ctx.stroke();
   } else { ctx.fillStyle = '#8b949e'; ctx.font = '12px system-ui'; ctx.fillText('?', SELECTOR.x, SELECTOR.y); }
 
-  // display window, as on the hardware (Lewis, Dec 27 2026): per row three 16-segment letter cells, which the panel
+  // display window, as on the hardware (Dec 2026): per row three 16-segment letter cells, which the panel
   // lights by itself to match the selector, then six 7-segment digit cells. The public sources only describe five
   // digit bytes per row (the right five); the leftmost cell is drawn dim until a tester finds out what drives it.
   ctx.fillStyle = '#050505'; roundRect(ctx, DISPLAY.x, DISPLAY.y, DISPLAY.w, DISPLAY.h, 8); ctx.fill();
@@ -152,7 +152,7 @@ function row(ctx, text, x, y, raw) {
   }
 }
 
-// Three letter cells, drawn segment by segment like the real ones: 16 segments, no dot (Lewis's panel).
+// Three letter cells, drawn segment by segment like the real ones: 16 segments, no dot (as on the real panel).
 // The panel lights these itself to match the selector; the page only copies what it would show.
 // Segment names used here (one cell, 20 x 40 px):
 //    a1  a2          top, split in two halves

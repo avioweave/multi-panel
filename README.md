@@ -12,8 +12,10 @@ dependencies, no build step.
 Works with the **Logitech G Flight Multi Panel** (formerly Saitek Pro Flight Multi Panel), USB id `06A3:0D06`.
 Not made, endorsed or supported by Logitech; the names are used only to say which hardware this talks to.
 
-> Status: 0.1.0. Built from published protocol notes and tested against pretend (mock) panels only. **Not yet
-> tested on real hardware** (see Tested hardware).
+**Live demo:** https://lewismoten.github.io/avioweave-multi-panel/ (Chrome or Edge; works without a panel too)
+
+> Status: 0.2.0. Built from published protocol notes, then checked on a real panel with macOS and Chrome in December
+> 2026 (see Tested hardware and "What we learned on real hardware").
 
 ## What the panel is
 
@@ -21,10 +23,10 @@ The panel is a simple input and display device. It reports raw bits: which posit
 (ALT, VS, IAS, HDG, CRS), one pulse per click of the knob or the trim wheel, whether each button is held down,
 where the AUTO THROTTLE switch is (ARM or OFF), and whether the spring-loaded flaps lever is held up or down.
 
-It shows exactly the digits and lights the computer sends: ten digits (0-9, blank, or a minus sign) and eight button
-lights. It knows nothing about autopilots, altitudes or headings. The words to the left of the digits (ALT, VS,
-IAS, HDG, CRS) are lit by the panel itself to match the selector; per one source they can't be set from the computer.
-Your page holds the autopilot (or anything else) and decides what the digits mean.
+It shows the digits and lights the computer sends: ten digits (0-9 or blank, plus a minus sign on the bottom row)
+and eight button lights. It knows nothing about autopilots, altitudes or headings. The words to the left of the
+digits (ALT, VS, IAS, HDG, CRS) are lit by the panel itself to match the selector; the computer can't choose them
+(checked on hardware, see below). Your page holds the autopilot (or anything else) and decides what the digits mean.
 
 This is what the publicly available documentation and open-source projects show (see Sources). We did not and will
 not reverse engineer the manufacturer's driver or software.
@@ -43,7 +45,7 @@ lists M/N **J-U0009**, so there may be more than one label for the same panel.
 
 | System | Status |
 | --- | --- |
-| macOS + Chrome | **Not yet tested on real hardware.** |
+| macOS + Chrome | **Confirmed**, December 2026, one panel: Chrome lists it in the WebHID chooser with no driver or setup; the 12-byte display write works (digits, minus, blank); the panel's own report descriptor reads as documented below; the selector position is read correctly right after connecting, and again after disconnecting, moving the selector and reconnecting. |
 | Windows + Chrome/Edge | Not yet tested on real hardware. |
 | Linux + Chrome (udev rule) | Not yet tested on real hardware. |
 
@@ -67,46 +69,67 @@ Every picture can be clicked or dragged: drag around the selector or the knob to
 or down, click a button, the switch or the lever. On a real panel's picture this works the pretend autopilot
 directly (a web page can't move the real switches); the real panel's own controls still win when you use them.
 
-**The display, as seen on the hardware:** each row has three 16-segment letter cells (the panel lights ALT, VS,
-IAS, HDG or CRS there by itself, to match the selector) and six 7-segment digit cells. The public sources describe
-only five digit bytes per row and digit codes, not single segments: 0-9, `0E` minus, `0F` blank. Nobody we could
-find says what other values do, what drives the sixth (leftmost) digit, or what the spare 12th byte does.
+**The display:** each row has three 16-segment letter cells (the panel lights ALT, VS, IAS, HDG or CRS there by
+itself, to match the selector) and six 7-segment digit cells. The computer drives the right five digits of each
+row; the picture on the page draws the leftmost digit dim because nothing found so far lights it.
 
-**Display lab:** under each picture, "Display lab" lets you type any value into any of the 12 bytes and send it, or
-sweep one byte from `00` to `FF` once a second, so you can see what your own panel does. In code that is
-`panel.sendRaw(bytes)` (12 bytes, kept on the panel until `panel.stopRaw()`). "What the panel accepts" lists every message
-the panel says it can send and receive (its report descriptor, from `HIDDevice.collections`) and can ask the panel to
-read its display message back. **Seen on hardware so far** (Lewis's panel, Dec 27 2026): a digit byte shows its **low nibble**: `0x13` shows 3,
-the same as `0x03`. What the high nibble does, if anything, is still unknown. The
-letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change, but when every digit
-byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
-effect on its own (it may only matter combined with other bytes). The minus follows the same
-last-hex-digit rule, but **only on the bottom row**: there `0E`, `1E`, `2E` ... all show a dash; on the top row any
-byte ending in `E` (e.g. `0E`, `3E`) stays blank.
-
-**The panel's own description** (its HID report descriptor, read on Lewis's panel): the input message is 3 bytes,
-20 one-bit switches plus 4 more bits; the display message is 12 bytes, laid out as 10 digit bytes, 8 light bits,
-then the last byte as **5 bits + 3 bits**. With usages (what each field is declared to be):
-
-| Bits | Fields | Declared as |
-|---|---|---|
-| input 0-19 | 20 x 1 bit | Button page, buttons 1-20 (the selector, knob, buttons, levers) |
-| input 20-23 | 4 x 1 bit | padding |
-| feature 0-79 | 10 x 8 bits | Generic Desktop usages 1-10 (the ten digits) |
-| feature 80-87 | 8 x 1 bit | LED page, LEDs 1-8 (the button lights) |
-| feature 88-92 | 5 x 1 bit | **Button page, buttons 1-5**: the same usages as the five selector positions |
-| feature 93-95 | 3 x 1 bit | padding |
-
-So the "spare" byte is not padding: its low five bits are declared as the five selector positions. Setting them
-changes nothing visible, even with digits lit (tested on Lewis's panel with 01, 02, 04, 08, 10). Asking the panel to read its display message back
-returns its 3-byte **input** state instead: `10 00 00` with the dial on CRS (confirmed), so a page can learn the
-selector position right after connecting, before anything is touched. If you find something new (for
-example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
-and a photo; it goes in the protocol table with "seen on hardware" as its source.
+**Display lab:** under each picture, "Display lab" lets you type any value into any of the 12 display bytes and send
+it, or step one byte through a range of values (by hand or once a second), so you can see what your own panel does.
+"All off" darkens the whole display. In code that is `panel.sendRaw(bytes)` (12 bytes, kept on the panel until
+`panel.stopRaw()`). "What the panel accepts" lists every message the panel says it can send and receive (its HID
+report descriptor, from `HIDDevice.collections`, field by field), and "Read back" asks the panel for its feature
+report. What these showed on real hardware is in the next section. If you find something new (for example a value
+that lights single segments or the letter cells), please open an issue with the byte, the value and a photo.
 
 Without a panel the page shows a **pretend panel** you can click (selector labels, the two halves of the knob,
 buttons, the switch, the lever, the trim wheel). Add `?mock=1` to the address for two pretend panels behind the
 Connect button (`&panels=4` for four): the same code path as real panels, with clickable pictures.
+
+## What we learned on real hardware
+
+Checked on one panel with macOS and Chrome in December 2026, using the Display lab above. These go beyond what the
+public sources say (or settle where they disagree).
+
+**Digits.** A digit byte shows only its **last hex digit** (the low four bits). `0x13` shows 3, the same as `0x03`;
+the first hex digit is ignored.
+
+| Last hex digit | Bottom row | Top row |
+| --- | --- | --- |
+| `0`-`9` (e.g. `03`, `13`) | that digit | that digit |
+| `E` (`0E`, `1E`, `2E` ...) | minus sign | **blank** |
+| `A`-`D`, `F` | blank | blank |
+
+So the minus sign works on the **bottom row only**, and any byte ending in `E` draws it there (this settles the
+`0x0E` vs `0xDE` disagreement between the sources: both work). `buildReport()` throws if you ask for a minus on the
+top row, instead of silently showing a blank.
+
+**Letter cells (ALT, VS, IAS, HDG, CRS).** The digit bytes don't change them: they stay lit while the digits change.
+When every digit byte is blank (`0F`), the letters go dark too. So the computer can switch the letters off, but it
+can't choose which ones show; the panel picks them from the selector. Each letter cell has 16 segments and no dot.
+
+**The sixth digit and single segments.** No value found lights the leftmost digit of a row, and no value lights single
+segments. Treat the display as five digits per row, the bottom-row minus, and eight button lights.
+
+**The panel's own description** (its HID report descriptor, as Chrome shows it):
+
+| Bits | Fields | Declared as |
+| --- | --- | --- |
+| input 0-19 | 20 x 1 bit | Button page, buttons 1-20 (the selector, knob, buttons, switch, lever, trim wheel) |
+| input 20-23 | 4 x 1 bit | padding |
+| feature 0-79 | 10 x 8 bits | Generic Desktop usages 1-10 (the ten digits) |
+| feature 80-87 | 8 x 1 bit | LED page, LEDs 1-8 (the button lights) |
+| feature 88-92 | 5 x 1 bit | Button page, buttons 1-5: the same usages as the five selector positions |
+| feature 93-95 | 3 x 1 bit | padding |
+
+There is one input message and one display message, nothing hidden. The "spare" 12th byte is not plain padding: its
+low five bits are declared with the selector's usages. Setting them (`01`, `02`, `04`, `08`, `10`, alone or with
+digits lit) changes nothing visible, so the library still sends 0.
+
+**Reading the selector on connect.** The panel only sends input when something changes, but asking it for feature
+report 0 (`receiveFeatureReport(0)`) answers with its 3 **input** bytes, not the display: `10 00 00` with the
+selector on CRS. The library does this right after opening (`panel.readSwitches()`), so `panel.mode`, the AUTO
+THROTTLE switch and the flaps lever are known before anything is touched. It trusts the answer only when exactly one
+selector position is set, and falls back to waiting for the first touch if the browser or panel can't answer.
 
 ## Connect, show digits, read the knob
 
@@ -152,11 +175,12 @@ panels.reconnect();                                 // next visit: reopens allow
   `autoThrottle`, `flaps`, `raw`, `shown`, `reports`, `unplug`, `plugIn`).
 - Pure helpers from `protocol.js`: `decodeInput`, `encodeRow`, `buildReport`, `decodeReport`.
 
-### The selector is unknown until something moves
+### Knowing the selector right after connecting
 
-The panel sends a report only when something changes, so right after connecting `panel.mode` is `null`. The first
-touch of any control (each report carries the selector and the ARM switch) fixes it. The demo says "Turn the mode
-selector once". Whether a real panel sends one report when it is opened is not confirmed.
+The panel sends a report only when something changes. To know where the selector is straight away, `open()` asks the
+panel for its current switch bytes (see "Reading the selector on connect" above) and fires the `mode` event. If that
+answer is missing or doesn't look right, `panel.mode` stays `null` until the first touch of any control (every
+report carries the selector and the ARM switch); the demo then says "Turn the mode selector once".
 
 ### More than one panel
 
@@ -180,12 +204,12 @@ hand them back in another order; press Identify again. Picking a panel that is a
 
 WebHID needs a **secure context**: `https://…` or `http://localhost`, and a click the first time (the browser asks
 which device to allow). Chrome hides HID devices whose collections it protects (keyboards, mice, security keys);
-whether it lists this panel has not been checked on real hardware.
+it does list this panel (checked with Chrome on macOS).
 
 ### macOS
 
 Nothing should need installing: the panel is a standard HID device, which WebHID reads through macOS's own HID
-driver. Quit any other program that drives the panel first. (Not yet confirmed on real hardware.)
+driver. Quit any other program that drives the panel first. (Confirmed with Chrome on macOS.)
 
 ### Windows
 
@@ -234,29 +258,32 @@ Every report carries the current selector and ARM switch bits; buttons are 1 whi
 | 0-4 | top row, one byte per digit, left to right |
 | 5-9 | bottom row |
 | 10 | button lights: bit 0 AP, 1 HDG, 2 NAV, 3 IAS, 4 ALT, 5 VS, 6 APR, 7 REV |
-| 11 | spare (we send 0) |
+| 11 | spare: low 5 bits declared as the selector positions, top 3 padding; no visible effect (we send 0) |
 
-Digit codes: `0x00`-`0x09` show 0-9, `0x0F` is blank (any value from `0x0A` up blanks a digit), `0x0E` is a minus sign.
+Digit codes: `0x00`-`0x09` show 0-9, `0x0F` is blank, `0x0E` is a minus sign (bottom row only). On real hardware only
+the last hex digit counts (see "What we learned on real hardware").
 With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes first; in WebHID it is
 `device.sendFeatureReport(0, twelveBytes)`. The library sends as many bytes as the panel's HID descriptor declares
-(12 per the sources).
+(12 on the real panel).
 
 ### Where the sources agree and where they don't
 
 - Input bits, LED bits, digit codes 0-9 and blank `0x0F`, the 12-byte feature layout: all three sources agree.
 - **Minus sign:** `0x0E` in saitek-plugin-xplane and SaitekBridge, `0xDE` in fpanels (both end in `E`). We send `0x0E`
-  and read any byte ending in `E` back as a minus. Per fpanels the minus only shows on the **bottom** row, and that is what Lewis's panel does; `buildReport` throws if
-  you ask for a minus on the top row.
+  and read any byte ending in `E` on the bottom row back as a minus. On real hardware both work, on the **bottom** row
+  only, as fpanels says.
 - **Trim bits:** fpanels and SaitekBridge say `0x04` = nose down, `0x08` = nose up; saitek-plugin-xplane's notes list
   it both ways in two tables. We follow the two that agree (`reverseTrim` swaps it).
-- **Spare 12th byte:** fpanels says the Windows software sends `0xFF` there with no visible effect; the other two send 0.
+- **Spare 12th byte:** fpanels says the Windows software sends `0xFF` there with no visible effect; the other two send
+  0. On real hardware no value had a visible effect.
 - **Masking per mode:** fpanels says that with IAS, HDG or CRS selected only three digits of the top row show and the
-  bottom row stays blank, and that an all-blank report also turns off the labels. Not confirmed by the others.
+  bottom row stays blank, and that an all-blank report also turns off the labels. The labels part is confirmed on real hardware; the
+  three-digit masking is not checked yet.
 
-### Not confirmed yet (needs the real panel)
+### Not confirmed yet
 
-- That Chrome on macOS lists the panel in the WebHID chooser and accepts `sendFeatureReport(0, …)` with 12 bytes.
-- The minus code (`0x0E` vs `0xDE`): settled on Lewis's panel, any byte ending in `E` works on the bottom row. The trim direction, and the IAS/HDG/CRS masking described above.
+- The trim wheel direction, and the IAS/HDG/CRS three-digit masking described above.
+- Windows and Linux (only macOS + Chrome has been tried).
 - Whether a decimal point exists on this panel (one source shows `0xD0` OR'ed as a decimal point on the **radio**
   panel; the library does not offer one).
 

@@ -58,7 +58,7 @@ export class MultiPanel extends EventTarget {
 
   /**
    * Ask the panel where its switches are right now. The panel only sends input when something changes, but asking
-   * it for feature report 0 returns its 3 switch bytes (seen on Lewis's panel: `10 00 00` with the dial on CRS).
+   * it for feature report 0 returns its 3 switch bytes (seen on the real panel: `10 00 00` with the dial on CRS).
    * The answer goes through handleReport, so `mode`, `autothrottle` and `flaps` events fire as if it had just
    * been reported. Returns the decoded switches, or null if the browser or panel can't answer (then `mode` stays
    * null until the first touch, as before).

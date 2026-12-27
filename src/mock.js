@@ -13,7 +13,7 @@ import { VENDOR_ID, PRODUCT_ID, INPUTS, MODES, REPORT_BYTES, decodeReport } from
 
 const event = (type, props) => Object.assign(new Event(type), props);
 
-// What Chrome shows in HIDDevice.collections for the real panel (read on Lewis's panel, Dec 27 2026): input is 20
+// What Chrome shows in HIDDevice.collections for the real panel (read on the real panel, Dec 2026): input is 20
 // one-bit switches + 4 bits; the feature report is 10 digit bytes, 8 light bits, then 5 bits + 3 bits.
 const COLLECTIONS = [{
   usagePage: 0x0001, usage: 0x0000,
