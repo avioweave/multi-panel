@@ -107,8 +107,17 @@ function describeDevice(dev) {
       for (const [kind, list] of [['in (panel -> computer)', c.inputReports], ['out (computer -> panel)', c.outputReports], ['feature (both ways)', c.featureReports]]) {
         for (const r of list || []) {
           const bits = (r.items || []).reduce((n, it) => n + (it.reportSize || 0) * (it.reportCount || 0), 0);
-          const parts = (r.items || []).map((it) => `${it.reportCount}x${it.reportSize} bits`).join(' + ');
-          lines.push(`${pad}  ${kind}: report id ${r.reportId || 0}, ${bits / 8} bytes (${parts || 'no items'})`);
+          lines.push(`${pad}  ${kind}: report id ${r.reportId || 0}, ${bits / 8} bytes`);
+          // each item: how many fields of how many bits, whether it is padding (constant), and what it is for (usage)
+          let at = 0;
+          for (const it of r.items || []) {
+            const n = (it.reportSize || 0) * (it.reportCount || 0);
+            const use = it.isRange || it.usageMinimum !== undefined && it.usages?.length === 0
+              ? `usages ${hex(it.usageMinimum, 8)}-${hex(it.usageMaximum, 8)}`
+              : it.usages?.length ? `usages ${it.usages.slice(0, 8).map((u) => hex(u, 8)).join(' ')}${it.usages.length > 8 ? ' ...' : ''}` : 'no usage';
+            lines.push(`${pad}    bits ${at}-${at + n - 1}: ${it.reportCount}x${it.reportSize} bits, ${it.isConstant ? 'PADDING (constant)' : 'data'}, ${use}`);
+            at += n;
+          }
         }
       }
       walk(c.children, depth + 1);

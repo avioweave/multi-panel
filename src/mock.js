@@ -13,12 +13,13 @@ import { VENDOR_ID, PRODUCT_ID, INPUTS, MODES, REPORT_BYTES, decodeReport } from
 
 const event = (type, props) => Object.assign(new Event(type), props);
 
-// What Chrome would show in HIDDevice.collections for a 12-byte feature report with report id 0 (assumed: we have
-// not seen the real descriptor; the 12 bytes come from the sources).
+// What Chrome shows in HIDDevice.collections for the real panel (read on Lewis's panel, Dec 27 2026): input is 20
+// one-bit switches + 4 bits; the feature report is 10 digit bytes, 8 light bits, then 5 bits + 3 bits.
 const COLLECTIONS = [{
   usagePage: 0x0001, usage: 0x0000,
-  inputReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: 3 }] }],
-  featureReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: REPORT_BYTES }] }],
+  inputReports: [{ reportId: 0, items: [{ reportSize: 1, reportCount: 20 }, { reportSize: 1, reportCount: 4 }] }],
+  featureReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: 10 }, { reportSize: 1, reportCount: 8 },
+    { reportSize: 1, reportCount: 5 }, { reportSize: 1, reportCount: 3 }] }],
 }];
 
 function makeMock(opts, index) {

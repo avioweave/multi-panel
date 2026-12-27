@@ -82,7 +82,14 @@ letter cells are not affected by the top-row digit bytes: they stay lit while th
 byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
 effect on its own (it may only matter combined with other bytes). The minus follows the same
 last-hex-digit rule, but **only on the bottom row**: there `0E`, `1E`, `2E` ... all show a dash; on the top row any
-byte ending in `E` (e.g. `0E`, `3E`) stays blank. If you find something new (for
+byte ending in `E` (e.g. `0E`, `3E`) stays blank.
+
+**The panel's own description** (its HID report descriptor, read on Lewis's panel): the input message is 3 bytes,
+20 one-bit switches plus 4 more bits; the display message is 12 bytes, laid out as 10 digit bytes, 8 light bits,
+then the last byte as **5 bits + 3 bits**. So the "spare" byte is declared as two groups, not one unused byte; no
+visible effect has been found for it yet. Asking the panel to read its display message back returns its 3-byte
+**input** state instead (`10 00 00`, which decodes as the dial on CRS and
+nothing pressed; not yet confirmed against where the dial actually was). If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 
