@@ -256,7 +256,6 @@ With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes
 ### Not confirmed yet (needs the real panel)
 
 - That Chrome on macOS lists the panel in the WebHID chooser and accepts `sendFeatureReport(0, …)` with 12 bytes.
-- Whether the panel sends a report when it is opened (the library assumes not: `mode` stays `null` until a touch).
 - The minus code (`0x0E` vs `0xDE`): settled on Lewis's panel, any byte ending in `E` works on the bottom row. The trim direction, and the IAS/HDG/CRS masking described above.
 - Whether a decimal point exists on this panel (one source shows `0xD0` OR'ed as a decimal point on the **radio**
   panel; the library does not offer one).

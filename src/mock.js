@@ -34,6 +34,11 @@ function makeMock(opts, index) {
     collections: opts.noDescriptor ? [] : COLLECTIONS,
     async open() { if (opts.failOpen) throw new DOMException('Failed to open the device.', 'NotAllowedError'); this.opened = true; },
     async close() { this.opened = false; },
+    // like the real panel: asking for feature report 0 answers with the 3 switch bytes (opts.noReadBack: no answer)
+    ...(opts.noReadBack ? {} : { async receiveFeatureReport() {
+      if (!this.opened) throw new DOMException('The device must be opened first.', 'InvalidStateError');
+      return new DataView(bytes.slice().buffer);
+    } }),
     async sendFeatureReport(reportId, data) {
       if (!this.opened) throw new DOMException('The device must be opened first.', 'InvalidStateError');
       if (opts.failFeature) throw new DOMException('Failed to write the feature report.', 'NotAllowedError');

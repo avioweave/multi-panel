@@ -52,13 +52,31 @@ export class MultiPanel extends EventTarget {
     this._log(`open: ${this.hidDevice.productName || 'multi panel'}, feature report ${this.featureBytes} bytes`);
     this.sent = null;
     this._flush();                             // blank display and lights, so old digits from another program go away
+    await this.readSwitches();                 // learn where the dial and switches are, before anything is touched
     return this;
   }
 
-  // Note: the panel sends a report only when something changes, so right after opening `mode` is null until a
-  // switch, button or knob is touched (whether a real panel sends one report on open is not confirmed). We do NOT
-  // read the feature report to guess it: only one source mentions that, and misreading display bytes as switch
-  // bits would invent button presses.
+  /**
+   * Ask the panel where its switches are right now. The panel only sends input when something changes, but asking
+   * it for feature report 0 returns its 3 switch bytes (seen on Lewis's panel: `10 00 00` with the dial on CRS).
+   * The answer goes through handleReport, so `mode`, `autothrottle` and `flaps` events fire as if it had just
+   * been reported. Returns the decoded switches, or null if the browser or panel can't answer (then `mode` stays
+   * null until the first touch, as before).
+   */
+  async readSwitches() {
+    if (!this.hidDevice.receiveFeatureReport) return null;
+    let u8;
+    try {
+      const v = await this.hidDevice.receiveFeatureReport(0);
+      u8 = new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice(0, 3);
+    } catch (e) { this._log(`could not read the switches on open (${e.message})`); return null; }
+    // only trust an answer that looks like switch bytes: exactly one dial position set
+    if (u8.length < 3 || !decodeInput(u8).mode) { this._log(`switch read on open looked wrong (${Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join(' ')}), ignored`); return null; }
+    // knob and trim bits are pulses: a stale one must not count as a click
+    u8[0] &= ~0x60; u8[2] &= ~0x0c;
+    if (!this.prev) this.handleReport(u8);     // a real report that arrived meanwhile is newer: keep it
+    return decodeInput(u8);
+  }
 
   // ---------------------------------------------------------------- input
   handleReport(bytes) {

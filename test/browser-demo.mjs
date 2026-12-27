@@ -76,7 +76,7 @@ check('preview hidden once panels are connected', await page.evaluate(() => docu
 const c1 = '#panelList .card:nth-child(1) canvas', c2 = '#panelList .card:nth-child(2) canvas';
 await wait();
 s = await page.evaluate(() => demo.panels.panels.map((p) => ({ mode: p.mode, shown: p.shown })));
-check('selector unknown until touched: displays blank', s.every((p) => p.mode === null && p.shown?.top === '     '), JSON.stringify(s));
+check('selector read on connect: both show ALT without a touch', s.every((p) => p.mode === 'ALT' && p.shown?.top === ' 5000'), JSON.stringify(s));
 await click(c1, 'mode', 'IAS');
 for (let i = 0; i < 5; i++) await click(c1, 'knob', +1);
 await click(c2, 'mode', 'VS');

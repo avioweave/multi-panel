@@ -144,7 +144,7 @@ test('events: selector, knob, buttons, ARM switch, flaps lever, trim wheel', asy
   for (const t of ['mode', 'knob', 'button', 'autothrottle', 'flaps', 'trim']) {
     p.addEventListener(t, (e) => { const { panel, ...d } = e.detail; assert.equal(panel, p); log.push([t, d]); });
   }
-  assert.equal(p.mode, null);                                         // nothing reported yet
+  assert.equal(p.mode, 'ALT');                                        // read from the panel on open (mock starts on ALT)
   m.setMode('HDG');
   assert.equal(p.mode, 'HDG');
   m.turn(+3); m.turn(-2);
@@ -159,7 +159,7 @@ test('events: selector, knob, buttons, ARM switch, flaps lever, trim wheel', asy
   assert.equal(count('knob', (d) => d.delta === 1), 3);
   assert.equal(count('knob', (d) => d.delta === -1), 2);
   assert.deepEqual(log.filter(([t]) => t === 'button').map(([, d]) => `${d.control}:${d.pressed}`), ['AP:true', 'AP:false', 'REV:true', 'REV:false']);
-  assert.deepEqual(log.filter(([t]) => t === 'autothrottle').map(([, d]) => d.armed), [false, true, false]);   // first report tells the state
+  assert.deepEqual(log.filter(([t]) => t === 'autothrottle').map(([, d]) => d.armed), [true, false]);   // the starting state was read on open, before these listeners
   assert.deepEqual(log.filter(([t]) => t === 'flaps').map(([, d]) => d.position), ['down', 'center', 'up', 'center']);
   assert.deepEqual(log.filter(([t]) => t === 'trim').map(([, d]) => d.delta), [1, 1, -1]);
   // a held button repeats nothing; the selector is in every report and fires 'mode' only when it moves
@@ -269,4 +269,14 @@ test('problems come back as plain errors', async () => {
   await settle(); await p.settled();
   assert.ok(errors.some((m) => /Could not update the display/.test(m)), errors.join());
   await assert.rejects(new MultiPanels({ hid: null }).connect(), /no WebHID/);
+});
+
+test('open: reads where the dial is without a touch; falls back to null when the panel cannot answer', async () => {
+  const bus = createMockMultiPanels(1);
+  bus.panels[0].setMode('CRS');
+  const p = await new MultiPanels({ hid: bus.hid }).connect();
+  assert.equal(p.mode, 'CRS');
+  const bus2 = createMockMultiPanels(1, { noReadBack: true });
+  const p2 = await new MultiPanels({ hid: bus2.hid }).connect();
+  assert.equal(p2.mode, null);
 });
