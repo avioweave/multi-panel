@@ -79,7 +79,7 @@ the same as `0x03`. What the high nibble does, if anything, is still unknown. Th
 letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change, but when every digit
 byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
 effect on its own (it may only matter combined with other bytes). The minus does **not** follow the low-nibble
-rule: `0x3E` shows blank. `0x0E` shows a minus (dash). Still to check: `0xDE` (fpanels) and `0xEE` (another project). If you find something new (for
+rule: `0x3E` shows blank. `0x0E` shows a minus (dash), but **only on the bottom row**; on the top row it stays blank. Still to check: `0xDE` (fpanels) and `0xEE` (another project). If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 
@@ -224,7 +224,8 @@ With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes
 
 - Input bits, LED bits, digit codes 0-9 and blank `0x0F`, the 12-byte feature layout: all three sources agree.
 - **Minus sign:** `0x0E` in saitek-plugin-xplane and SaitekBridge, `0xDE` in fpanels (both end in `E`). We send `0x0E`
-  and read any byte ending in `E` back as a minus. Per fpanels the minus only shows on the **bottom** row.
+  and read any byte ending in `E` back as a minus. Per fpanels the minus only shows on the **bottom** row, and that is what Lewis's panel does; `buildReport` throws if
+  you ask for a minus on the top row.
 - **Trim bits:** fpanels and SaitekBridge say `0x04` = nose down, `0x08` = nose up; saitek-plugin-xplane's notes list
   it both ways in two tables. We follow the two that agree (`reverseTrim` swaps it).
 - **Spare 12th byte:** fpanels says the Windows software sends `0xFF` there with no visible effect; the other two send 0.

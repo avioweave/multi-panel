@@ -66,7 +66,8 @@ export function inputValue(bytes) {
 // ---------------------------------------------------------------- display and lights (computer -> panel)
 // One byte per digit. 0-9 show that digit; 0x0F is blank (fpanels, SaitekBridge; any value from 0x0A up blanks a
 // digit per fpanels and saitek-plugin-xplane). The minus sign is 0x0E in saitek-plugin-xplane and SaitekBridge;
-// fpanels uses 0xDE (both end in E). Per fpanels the minus only shows on the bottom row.
+// fpanels uses 0xDE (both end in E). The minus only shows on the bottom row (fpanels; seen on Lewis's panel:
+// 0x0E on the top row stays blank), so buildReport refuses a '-' on the top row.
 export const BLANK = 0x0f;
 export const MINUS = 0x0e;
 
@@ -98,7 +99,9 @@ export function encodeRow(value) {
 // sends 0xFF there with no visible effect; saitek-plugin-xplane and SaitekBridge send 0. We send 0.
 export function buildReport(top, bottom, leds = {}) {
   const r = new Uint8Array(REPORT_BYTES);
-  r.set(encodeRow(top), 0);
+  const topCodes = encodeRow(top);
+  if (topCodes.includes(MINUS)) throw new RangeError(`the top row can't show a minus (only the bottom row can): "${top}"`);
+  r.set(topCodes, 0);
   r.set(encodeRow(bottom), DIGITS);
   let bits = 0;
   for (const [name, bit] of Object.entries(LEDS)) if (leds[name]) bits |= bit;
@@ -112,11 +115,12 @@ export function decodeReport(bytes) {
   // Seen on Lewis's panel (Dec 27 2026): a digit byte shows its low nibble, so 0x13 shows 3 just like 0x03.
   // What the high nibble does, if anything, isn't known yet. The letter cells don't react to the digit bytes.
   // The minus is NOT low-nibble: 0x3E shows blank on Lewis's panel. Only the codes the sources give for minus
-  // (0x0E, seen on hardware; 0xDE per fpanels and 0xEE per another project, not yet checked) are drawn as '-'.
-  const row = (from) => Array.from(u8.slice(from, from + DIGITS), (b) => { const n = b & 0x0f; return n <= 9 ? String(n) : [0x0e, 0xde, 0xee].includes(b) ? '-' : ' '; }).join('');
+  // (0x0E, seen on hardware; 0xDE per fpanels and 0xEE per another project, not yet checked) are drawn as '-',
+  // and only on the bottom row: 0x0E on the top row shows blank on Lewis's panel.
+  const row = (from, minusOk) => Array.from(u8.slice(from, from + DIGITS), (b) => { const n = b & 0x0f; return n <= 9 ? String(n) : minusOk && [0x0e, 0xde, 0xee].includes(b) ? '-' : ' '; }).join('');
   const leds = {};
   for (const [name, bit] of Object.entries(LEDS)) leds[name] = !!(u8[10] & bit);
-  return { top: row(0), bottom: row(DIGITS), leds };
+  return { top: row(0, false), bottom: row(DIGITS, true), leds };
 }
 
 export function toHex(bytes) { return Array.from(toBytes(bytes), (b) => b.toString(16).padStart(2, '0')).join(' '); }
