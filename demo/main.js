@@ -101,13 +101,16 @@ function addLab(container, panel, label) {
   box.className = 'lab';
   box.innerHTML = `<summary>Display lab: send raw bytes (find out what each value lights)</summary>
     <p class="hint">Digit bytes 0-9 show that digit, 0E a minus, 0F blank (per the sources). Anything else is
-      undocumented: try it and note what you see. Pick a byte to step through 00-FF: "Auto" steps once a second,
+      undocumented: try it and note what you see. Pick a byte and a range (from/to, hex; default 00-FF) to step
+      through: "Auto" steps once a second,
       "Pause" stops on the current value, "◀ Prev" and "Next ▶" step one value by hand (the left and right arrow keys
       do the same while the lab is open). The picture shows the value sent under each digit. "Back to autopilot"
       returns the panel to normal.</p>
     <div class="bytes"></div>
     <p><button type="button" class="send">Send these bytes</button>
        Step byte <select class="which"></select>
+       from <input type="text" class="lo" size="2" maxlength="2" value="00" title="lowest value to step through (hex)">
+       to <input type="text" class="hi" size="2" maxlength="2" value="ff" title="highest value to step through (hex)">
        <button type="button" class="prev" title="One value down (left arrow)">◀ Prev</button>
        <button type="button" class="auto">▶ Auto</button>
        <button type="button" class="next" title="One value up (right arrow)">Next ▶</button>
@@ -124,9 +127,16 @@ function addLab(container, panel, label) {
   const autoBtn = box.querySelector('.auto');
   let timer = null;
   const send = (bytes) => { panel.sendRaw(bytes); panel.userData.raw = Uint8Array.from(bytes); };
-  const show = () => { const i = which(), v = read()[i]; box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${v.toString(16).padStart(2, '0')} (${v})${timer ? '' : ' · paused'}`; };
-  // step the chosen byte by +1 / -1 (wrapping 00 <-> FF) and send
-  const step = (d) => { const i = which(); inputs[i].value = ((read()[i] + d + 256) % 256).toString(16).padStart(2, '0'); send(read()); show(); };
+  const show = () => { const i = which(), v = read()[i], [lo, hi] = range(), h = (x) => x.toString(16).padStart(2, '0'); box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${h(v)} (${v}) · range ${h(lo)}-${h(hi)}${timer ? '' : ' · paused'}`; };
+  // the from/to range (hex); swapped if entered backwards
+  const hex = (sel, dflt) => { const v = parseInt(box.querySelector(sel).value, 16); return Number.isFinite(v) ? v & 0xff : dflt; };
+  const range = () => { const a = hex('.lo', 0), b = hex('.hi', 255); return a <= b ? [a, b] : [b, a]; };
+  // step the chosen byte by +1 / -1 inside the range (wrapping from the top back to the bottom) and send
+  const step = (d) => {
+    const i = which(), [lo, hi] = range(), n = hi - lo + 1, cur = read()[i];
+    const next = cur < lo || cur > hi ? (d > 0 ? lo : hi) : lo + ((cur - lo + d + n) % n);
+    inputs[i].value = next.toString(16).padStart(2, '0'); send(read()); show();
+  };
   const pause = () => { clearInterval(timer); timer = null; autoBtn.textContent = '▶ Auto'; show(); };
   const auto = () => { clearInterval(timer); timer = setInterval(() => step(1), 1000); autoBtn.textContent = '⏸ Pause'; send(read()); show(); };
   box.querySelector('.send').onclick = () => { pause(); send(read()); show(); log(`${label}: raw ${read().map((b) => b.toString(16).padStart(2, '0')).join(' ')}`); };
