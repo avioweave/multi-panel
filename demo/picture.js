@@ -156,7 +156,8 @@ function row(ctx, text, x, y, raw) {
 function letters(ctx, text, x, y) {
   for (let i = 0; i < 3; i++) { ctx.strokeStyle = RED_OFF; ctx.lineWidth = 2; ctx.strokeRect(x + i * 22, y, 18, 32); }
   ctx.fillStyle = RED; ctx.font = '700 22px ui-monospace, monospace';
-  for (let i = 0; i < 3; i++) if (text[i]) ctx.fillText(text[i], x + i * 22 + 9, y + 17);
+  const t = text.padStart(3, ' ');                          // right-aligned, as on the panel (" VS")
+  for (let i = 0; i < 3; i++) if (t[i] !== ' ') ctx.fillText(t[i], x + i * 22 + 9, y + 17);
 }
 
 function digit(ctx, ch, x, y, unknown = false) {
