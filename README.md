@@ -78,8 +78,9 @@ sweep one byte from `00` to `FF` once a second, so you can see what your own pan
 the same as `0x03`. What the high nibble does, if anything, is still unknown. The
 letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change, but when every digit
 byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
-effect on its own (it may only matter combined with other bytes). The minus does **not** follow the low-nibble
-rule: `0x3E` shows blank. `0x0E` shows a minus (dash), but **only on the bottom row**; on the top row it stays blank. Still to check: `0xDE` (fpanels) and `0xEE` (another project). If you find something new (for
+effect on its own (it may only matter combined with other bytes). The minus follows the same
+last-hex-digit rule, but **only on the bottom row**: there `0E`, `1E`, `2E` ... all show a dash; on the top row any
+byte ending in `E` (e.g. `0E`, `3E`) stays blank. If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 
@@ -236,7 +237,7 @@ With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes
 
 - That Chrome on macOS lists the panel in the WebHID chooser and accepts `sendFeatureReport(0, …)` with 12 bytes.
 - Whether the panel sends a report when it is opened (the library assumes not: `mode` stays `null` until a touch).
-- The minus code (`0x0E` vs `0xDE`), the trim direction, and the IAS/HDG/CRS masking described above.
+- The minus code (`0x0E` vs `0xDE`): settled on Lewis's panel, any byte ending in `E` works on the bottom row. The trim direction, and the IAS/HDG/CRS masking described above.
 - Whether a decimal point exists on this panel (one source shows `0xD0` OR'ed as a decimal point on the **radio**
   panel; the library does not offer one).
 

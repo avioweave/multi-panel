@@ -72,8 +72,9 @@ test('feature report: 12 bytes = top row, bottom row, LED byte, spare 0', () => 
   assert.deepEqual(decodeReport(r), { top: ' 5000', bottom: ' -700', leds: { AP: true, HDG: false, NAV: false, IAS: false, ALT: true, VS: false, APR: false, REV: true } });
   // the other minus codes seen in the sources (0xDE fpanels, 0xEE another project) read back as minus too (bottom row)
   assert.equal(decodeReport(new Uint8Array([0, 0, 0, 0, 0, 0xde, 0xee, 1, 2, 0x0a, 0, 0])).bottom, '--12 ');
-  // seen on hardware: 0x3E is blank (the minus is not low-nibble), while 0x13 shows 3
-  assert.equal(decodeReport(new Uint8Array([0, 0, 0, 0, 0, 0x3e, 0x13, 0x0e, 0, 0, 0, 0])).bottom, ' 3-00');
+  // seen on hardware: on the bottom row any byte ending in E is a dash (0E, 1E, 2E), and 0x13 shows 3
+  assert.equal(decodeReport(new Uint8Array([0, 0, 0, 0, 0, 0x1e, 0x13, 0x2e, 0, 0, 0, 0])).bottom, '-3-00');
+  assert.equal(decodeReport(new Uint8Array([0x3e, 0x1e, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])).top, '  000');
   // seen on hardware: the minus only shows on the bottom row; 0x0E on the top row is blank
   assert.equal(decodeReport(new Uint8Array([0x0e, 1, 0, 0, 0, 0x0e, 1, 0, 0, 0, 0, 0])).top, ' 1000');
   assert.throws(() => buildReport(-50, 0), /top row can't show a minus/);
