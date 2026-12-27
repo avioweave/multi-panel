@@ -1,0 +1,36 @@
+{
+  "name": "@lewismoten/avioweave-multi-panel",
+  "version": "0.2.0",
+  "description": "AvioWeave Multi Panel. Part of the AvioWeave family of browser-based flight simulator peripherals.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "keywords": [
+    "avioweave",
+    "webhid",
+    "flight-simulator",
+    "cockpit",
+    "autopilot",
+    "multi-panel"
+  ],
+  "author": "Lewis Moten",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lewismoten/avioweave-multi-panel.git"
+  },
+  "homepage": "https://lewismoten.github.io/avioweave-multi-panel/",
+  "bugs": {
+    "url": "https://github.com/lewismoten/avioweave-multi-panel/issues"
+  }
+}

@@ -131,6 +131,19 @@ selector on CRS. The library does this right after opening (`panel.readSwitches(
 THROTTLE switch and the flaps lever are known before anything is touched. It trusts the answer only when exactly one
 selector position is set, and falls back to waiting for the first touch if the browser or panel can't answer.
 
+## Install
+
+The package name is **`@lewismoten/avioweave-multi-panel`**. It is plain ES modules with no build step, so you can
+also copy the `src/` folder into your project, or install straight from GitHub (it is not on the npm registry yet):
+
+```sh
+npm install github:lewismoten/avioweave-multi-panel
+```
+
+```js
+import { MultiPanels } from '@lewismoten/avioweave-multi-panel';
+```
+
 ## Connect, show digits, read the knob
 
 ```js
