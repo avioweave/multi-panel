@@ -95,6 +95,30 @@ function clickable(canvas, controls) {
 // ---------------------------------------------------------------- display lab: send any 12 bytes, see what lights
 // The public sources only describe digit codes (0-9, 0x0E minus, 0x0F blank), not single segments. This lab lets a
 // tester send any value to any byte, or sweep one byte through 00-FF, and see what their own panel does.
+// Turn HIDDevice.collections into plain lines: one per message, with its id, direction and size.
+function describeDevice(dev) {
+  if (!dev) return 'No device behind this picture (the on-screen panel is pretend). Open the lab on a connected real panel.';
+  const hex = (n, w = 4) => '0x' + (n ?? 0).toString(16).padStart(w, '0');
+  const lines = [`${dev.productName || 'panel'}  vendor ${hex(dev.vendorId)} product ${hex(dev.productId)}`];
+  const walk = (cols, depth) => {
+    for (const c of cols || []) {
+      const pad = '  '.repeat(depth);
+      lines.push(`${pad}collection: usage page ${hex(c.usagePage)}, usage ${hex(c.usage)}`);
+      for (const [kind, list] of [['in (panel -> computer)', c.inputReports], ['out (computer -> panel)', c.outputReports], ['feature (both ways)', c.featureReports]]) {
+        for (const r of list || []) {
+          const bits = (r.items || []).reduce((n, it) => n + (it.reportSize || 0) * (it.reportCount || 0), 0);
+          const parts = (r.items || []).map((it) => `${it.reportCount}x${it.reportSize} bits`).join(' + ');
+          lines.push(`${pad}  ${kind}: report id ${r.reportId || 0}, ${bits / 8} bytes (${parts || 'no items'})`);
+        }
+      }
+      walk(c.children, depth + 1);
+    }
+  };
+  walk(dev.collections, 0);
+  if (lines.length === 1) lines.push('The browser gave no description for this device.');
+  return lines.join('\n');
+}
+
 const BYTE_NAMES = ['top 1', 'top 2', 'top 3', 'top 4', 'top 5', 'bottom 1', 'bottom 2', 'bottom 3', 'bottom 4', 'bottom 5', 'lights', 'spare'];
 function addLab(container, panel, label) {
   const box = document.createElement('details');
@@ -119,6 +143,14 @@ function addLab(container, panel, label) {
          <span class="now">--</span>
          <button type="button" class="next" title="One value up (right arrow)">Next ▶</button>
          <button type="button" class="auto">▶ Auto</button></p>
+    </fieldset>
+    <fieldset class="group"><legend>What the panel accepts</legend>
+      <p class="hint">When the browser connects, the panel describes every message it can send and receive, and how
+        many bytes each holds (its "report descriptor"). If it lists only one 12-byte display message, there is no
+        hidden mode to find. "Read back" asks the panel for its display message, to see whether it remembers it.</p>
+      <p><button type="button" class="describe">Ask the panel</button>
+         <button type="button" class="readback">Read back</button></p>
+      <pre class="described"></pre>
     </fieldset>`;
   const rowFor = (i) => (i < 5 ? '.top' : i < 10 ? '.bottom' : '.other');
   const inputs = BYTE_NAMES.map((name, i) => {
@@ -158,6 +190,19 @@ function addLab(container, panel, label) {
   });
   // the lab's starting values: every digit blank, no lights, spare 0 (seen on hardware: the letters go dark too)
   box.querySelector('.off').onclick = () => { pause(); inputs.forEach((el, i) => { el.value = i < 10 ? '0f' : '00'; }); send(read()); show(); log(`${label}: all off`); };
+  // the report descriptor, as Chrome hands it to the page (HIDDevice.collections)
+  const out = box.querySelector('.described');
+  box.querySelector('.describe').onclick = () => { out.textContent = describeDevice(panel.hidDevice); };
+  box.querySelector('.readback').onclick = async () => {
+    const dev = panel.hidDevice;
+    if (!dev?.receiveFeatureReport) { out.textContent = 'This panel cannot be asked (not a real panel, or the browser has no receiveFeatureReport).'; return; }
+    try {
+      const v = await dev.receiveFeatureReport(0);
+      const bytes = Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), (b) => b.toString(16).padStart(2, '0'));
+      out.textContent = `Read back ${bytes.length} bytes: ${bytes.join(' ')}`;
+      log(`${label}: read back ${bytes.join(' ')}`);
+    } catch (err) { out.textContent = `The panel refused to read back: ${err.message}`; }
+  };
   box.querySelector('.stop').onclick = () => { pause(); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = '--'; log(`${label}: back to autopilot`); };
   container.append(box);
 }

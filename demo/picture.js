@@ -54,7 +54,7 @@ export function drawPicture(ctx, view) {
     ctx.beginPath(); ctx.moveTo(SELECTOR.x, SELECTOR.y); ctx.lineTo(px, py); ctx.stroke();
   } else { ctx.fillStyle = '#8b949e'; ctx.font = '12px system-ui'; ctx.fillText('?', SELECTOR.x, SELECTOR.y); }
 
-  // display window, as on the hardware (Lewis, Dec 27 2026): per row three 16-segment letter cells, which the panel
+  // display window, as on the hardware (Lewis, Dec 27 2026): per row three 17-segment letter cells, which the panel
   // lights by itself to match the selector, then six 7-segment digit cells. The public sources only describe five
   // digit bytes per row (the right five); the leftmost cell is drawn dim until a tester finds out what drives it.
   ctx.fillStyle = '#050505'; roundRect(ctx, DISPLAY.x, DISPLAY.y, DISPLAY.w, DISPLAY.h, 8); ctx.fill();
@@ -152,12 +152,44 @@ function row(ctx, text, x, y, raw) {
   }
 }
 
-// Three 16-segment letter cells: the label drawn as plain text over dim cell outlines (the page doesn't drive these).
+// Three letter cells, drawn segment by segment like the real ones (Lewis counts 17 segments: 16 strokes and a dot).
+// The panel lights these itself to match the selector; the page only copies what it would show.
+// Segment names used here (one cell, 20 x 40 px):
+//    a1  a2          top, split in two halves
+//  f h i j b         f/b upper sides, h/j upper diagonals, i upper middle stroke
+//    g1  g2          middle, split in two halves
+//  e k l m c         e/c lower sides, k/m lower diagonals, l lower middle stroke
+//    d1  d2   dp     bottom halves, and the dot
+const LETTER_SEGMENTS = {
+  A: 'a1 a2 b c e f g1 g2', C: 'a1 a2 f e d1 d2', D: 'a1 a2 b c d1 d2 i l', E: 'a1 a2 f e d1 d2 g1',
+  G: 'a1 a2 f e d1 d2 c g2', H: 'f e b c g1 g2', I: 'a1 a2 i l d1 d2', L: 'f e d1 d2', N: 'f e h m c b',
+  P: 'a1 a2 f e b g1 g2', R: 'a1 a2 f e b g1 g2 m', S: 'a1 a2 f g1 g2 c d1 d2', T: 'a1 a2 i l', V: 'f e k j',
+  ' ': '',
+};
+const LETTER_OFF = '#200c09';                               // dimmer than RED_OFF: 17 thin strokes crowd a small cell
 function letters(ctx, text, x, y) {
-  for (let i = 0; i < 3; i++) { ctx.strokeStyle = RED_OFF; ctx.lineWidth = 2; ctx.strokeRect(x + i * 22, y, 18, 32); }
-  ctx.fillStyle = RED; ctx.font = '700 22px ui-monospace, monospace';
   const t = text.padStart(3, ' ');                          // right-aligned, as on the panel (" VS")
-  for (let i = 0; i < 3; i++) if (t[i] !== ' ') ctx.fillText(t[i], x + i * 22 + 9, y + 17);
+  for (let i = 0; i < 3; i++) letterCell(ctx, t[i], x + i * 24, y);
+}
+function letterCell(ctx, ch, x, y) {
+  const w = 20, h = 40, L = x + 2, M = x + w / 2, R = x + w - 2, T = y + 2, C = y + h / 2, B = y + h - 2;
+  const seg = {
+    a1: [L, T, M, T], a2: [M, T, R, T], d1: [L, B, M, B], d2: [M, B, R, B], g1: [L, C, M, C], g2: [M, C, R, C],
+    f: [L, T, L, C], e: [L, C, L, B], b: [R, T, R, C], c: [R, C, R, B], i: [M, T, M, C], l: [M, C, M, B],
+    h: [L, T, M, C], j: [R, T, M, C], k: [M, C, L, B], m: [M, C, R, B],
+  };
+  const on = new Set((LETTER_SEGMENTS[ch] ?? '').split(' '));
+  ctx.lineCap = 'round';
+  // unlit segments first, very dim, so the lit letter reads clearly on top of them
+  for (const pass of [false, true]) {
+    for (const [name, [x1, y1, x2, y2]] of Object.entries(seg)) {
+      if (on.has(name) !== pass) continue;
+      const len = Math.hypot(x2 - x1, y2 - y1), gx = (x2 - x1) / len * 2.2, gy = (y2 - y1) / len * 2.2;   // gap at each end
+      ctx.strokeStyle = pass ? RED : LETTER_OFF; ctx.lineWidth = pass ? 3.4 : 2.4;
+      ctx.beginPath(); ctx.moveTo(x1 + gx, y1 + gy); ctx.lineTo(x2 - gx, y2 - gy); ctx.stroke();
+    }
+  }
+  disc(ctx, x + w + 1.5, y + h - 1, 1.6, on.has('dp') ? RED : LETTER_OFF);
 }
 
 function digit(ctx, ch, x, y, unknown = false) {
