@@ -47,7 +47,7 @@ lists M/N **J-U0009**, so there may be more than one label for the same panel.
 
 | System | Status |
 | --- | --- |
-| macOS + Chrome | **Confirmed**, December 2026, one panel: Chrome lists it in the WebHID chooser with no driver or setup; the 12-byte display write works (digits, minus, blank); the panel's own report descriptor reads as documented below; the selector position is read correctly right after connecting, and again after disconnecting, moving the selector and reconnecting. |
+| macOS + Chrome | **Confirmed**, December 2026, one panel: Chrome lists it in the WebHID chooser with no driver or setup; the selector, knob, all eight buttons, the AUTO THROTTLE switch, the flaps lever, the trim wheel and the eight button lights work; the 12-byte display write works (digits, minus, blank); the panel's own report descriptor reads as documented below; the selector position is read correctly right after connecting, and again after disconnecting, moving the selector and reconnecting. |
 | Windows + Chrome/Edge | Not yet tested on real hardware. |
 | Linux + Chrome (udev rule) | Not yet tested on real hardware. |
 
@@ -288,7 +288,7 @@ With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes
   and read any byte ending in `E` on the bottom row back as a minus. On real hardware both work, on the **bottom** row
   only, as fpanels says.
 - **Trim bits:** fpanels and SaitekBridge say `0x04` = nose down, `0x08` = nose up; saitek-plugin-xplane's notes list
-  it both ways in two tables. We follow the two that agree (`reverseTrim` swaps it).
+  it both ways in two tables. We follow the two that agree (`reverseTrim` swaps it). The trim wheel works on the real panel with the default.
 - **Spare 12th byte:** fpanels says the Windows software sends `0xFF` there with no visible effect; the other two send
   0. On real hardware no value had a visible effect.
 - **Masking per mode:** fpanels says that with IAS, HDG or CRS selected only three digits of the top row show and the
@@ -297,7 +297,7 @@ With hidapi-style tools the buffer is 13 bytes because the report id `0x00` goes
 
 ### Not confirmed yet
 
-- The trim wheel direction, and the IAS/HDG/CRS three-digit masking described above.
+- The IAS/HDG/CRS three-digit masking described above (the library doesn't rely on it).
 - Windows and Linux (only macOS + Chrome has been tried).
 - Whether a decimal point exists on this panel (one source shows `0xD0` OR'ed as a decimal point on the **radio**
   panel; the library does not offer one).
