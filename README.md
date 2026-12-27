@@ -67,6 +67,17 @@ Every picture can be clicked or dragged: drag around the selector or the knob to
 or down, click a button, the switch or the lever. On a real panel's picture this works the pretend autopilot
 directly (a web page can't move the real switches); the real panel's own controls still win when you use them.
 
+**The display, as seen on the hardware:** each row has three 16-segment letter cells (the panel lights ALT, VS,
+IAS, HDG or CRS there by itself, to match the selector) and six 7-segment digit cells. The public sources describe
+only five digit bytes per row and digit codes, not single segments: 0-9, `0E` minus, `0F` blank. Nobody we could
+find says what other values do, what drives the sixth (leftmost) digit, or what the spare 12th byte does.
+
+**Display lab:** under each picture, "Display lab" lets you type any value into any of the 12 bytes and send it, or
+sweep one byte from `00` to `FF` once a second, so you can see what your own panel does. In code that is
+`panel.sendRaw(bytes)` (12 bytes, kept on the panel until `panel.stopRaw()`). If you find something new (for
+example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
+and a photo; it goes in the protocol table with "seen on hardware" as its source.
+
 Without a panel the page shows a **pretend panel** you can click (selector labels, the two halves of the knob,
 buttons, the switch, the lever, the trim wheel). Add `?mock=1` to the address for two pretend panels behind the
 Connect button (`&panels=4` for four): the same code path as real panels, with clickable pictures.

@@ -91,6 +91,49 @@ function clickable(canvas, controls) {
   canvas.addEventListener('pointercancel', letGo);
 }
 
+
+// ---------------------------------------------------------------- display lab: send any 12 bytes, see what lights
+// The public sources only describe digit codes (0-9, 0x0E minus, 0x0F blank), not single segments. This lab lets a
+// tester send any value to any byte, or sweep one byte through 00-FF, and see what their own panel does.
+const BYTE_NAMES = ['top 1', 'top 2', 'top 3', 'top 4', 'top 5', 'bottom 1', 'bottom 2', 'bottom 3', 'bottom 4', 'bottom 5', 'lights', 'spare'];
+function addLab(container, panel, label) {
+  const box = document.createElement('details');
+  box.className = 'lab';
+  box.innerHTML = `<summary>Display lab: send raw bytes (find out what each value lights)</summary>
+    <p class="hint">Digit bytes 0-9 show that digit, 0E a minus, 0F blank (per the sources). Anything else is
+      undocumented: try it and note what you see. "Sweep" steps one byte from 00 to FF once a second; the picture
+      shows the value sent under each digit. "Back to autopilot" returns the panel to normal.</p>
+    <div class="bytes"></div>
+    <p><button type="button" class="send">Send these bytes</button>
+       Sweep byte <select class="which"></select> <button type="button" class="sweep">Sweep 00 → FF</button>
+       <button type="button" class="stop">Back to autopilot</button> <span class="now"></span></p>`;
+  const inputs = BYTE_NAMES.map((name, i) => {
+    const l = document.createElement('label');
+    l.innerHTML = `${name}<input type="text" size="2" maxlength="2" value="${i < 10 ? '0f' : '00'}">`;
+    box.querySelector('.bytes').append(l);
+    box.querySelector('.which').append(new Option(name, i));
+    return l.querySelector('input');
+  });
+  const read = () => inputs.map((el) => parseInt(el.value, 16) & 0xff || 0);
+  let timer = null;
+  const send = (bytes) => { panel.sendRaw(bytes); panel.userData.raw = Uint8Array.from(bytes); };
+  box.querySelector('.send').onclick = () => { clearInterval(timer); send(read()); log(`${label}: raw ${read().map((b) => b.toString(16).padStart(2, '0')).join(' ')}`); };
+  box.querySelector('.sweep').onclick = () => {
+    clearInterval(timer);
+    const i = Number(box.querySelector('.which').value);
+    let v = 0;
+    const stepOnce = () => {
+      inputs[i].value = v.toString(16).padStart(2, '0');
+      send(read());
+      box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${v.toString(16).padStart(2, '0')} (${v})`;
+      if (++v > 255) clearInterval(timer);
+    };
+    stepOnce(); timer = setInterval(stepOnce, 1000);
+  };
+  box.querySelector('.stop').onclick = () => { clearInterval(timer); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = ''; log(`${label}: back to autopilot`); };
+  container.append(box);
+}
+
 // ---------------------------------------------------------------- one card per connected panel
 panels.addEventListener('connect', (e) => {
   const panel = e.detail.panel;
@@ -107,6 +150,7 @@ panels.addEventListener('connect', (e) => {
   panel.userData.ctx = card.querySelector('canvas').getContext('2d');
   wire(panel, panel.id);
   clickable(card.querySelector('canvas'), mock ? mockControls(mock) : pageControls(panel, panel.id));
+  addLab(card, panel, panel.id);
   $('panelList').append(card);
   $('previewBox').hidden = true;                 // real (or pretend) panels replace the preview
   log(`${panel.id} connected`);
@@ -125,6 +169,7 @@ const preview = await previewPanels.connect();
 wire(preview, 'preview');
 preview.userData.ctx = $('preview').getContext('2d');
 clickable($('preview'), mockControls(previewBus.panels[0]));
+addLab($('previewBox'), preview, 'preview');
 previewBus.panels[0].setMode('ALT');
 
 // ---------------------------------------------------------------- buttons on the page
@@ -144,7 +189,7 @@ function tick() {
     const d = displayFor(ap, modeOf(p));
     p.setDisplay(d.top, d.bottom);               // unchanged values are not sent again, so this is cheap
     p.setLeds(ap.lights);
-    drawPicture(p.userData.ctx, { state: { ...p.state, mode: modeOf(p) }, shown: p.shown, trimTurns: p.userData.trimTurns });
+    drawPicture(p.userData.ctx, { state: { ...p.state, mode: modeOf(p) }, shown: p.shown, trimTurns: p.userData.trimTurns, raw: p.userData.raw });
     const hint = p.userData.card?.querySelector('.hint');
     if (hint) hint.textContent = modeOf(p) ? `Selector on ${modeOf(p)}. You can also click or drag the picture.` : 'Turn the mode selector once so the page knows where it points (the panel only reports changes).';
   }

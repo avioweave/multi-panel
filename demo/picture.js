@@ -30,7 +30,7 @@ const buttonBox = (i) => {
 /**
  * Draw the panel.
  * view: { state: panel.state ({ mode, buttons, autoThrottle, flaps }), shown: { top, bottom, leds } | null,
- *         trimTurns: number (moves the wheel's ridges), title }
+ *         trimTurns: number (moves the wheel's ridges), raw: the 12 bytes sent from the display lab, or null }
  */
 export function drawPicture(ctx, view) {
   const st = view.state || { mode: null, buttons: {}, autoThrottle: false, flaps: 'center' };
@@ -54,16 +54,17 @@ export function drawPicture(ctx, view) {
     ctx.beginPath(); ctx.moveTo(SELECTOR.x, SELECTOR.y); ctx.lineTo(px, py); ctx.stroke();
   } else { ctx.fillStyle = '#8b949e'; ctx.font = '12px system-ui'; ctx.fillText('?', SELECTOR.x, SELECTOR.y); }
 
-  // display window: the label the panel lights by itself for the selector, then five digits per row
+  // display window, as on the hardware (Lewis, Dec 27 2026): per row three 16-segment letter cells, which the panel
+  // lights by itself to match the selector, then six 7-segment digit cells. The public sources only describe five
+  // digit bytes per row (the right five); the leftmost cell is drawn dim until a tester finds out what drives it.
   ctx.fillStyle = '#050505'; roundRect(ctx, DISPLAY.x, DISPLAY.y, DISPLAY.w, DISPLAY.h, 8); ctx.fill();
   const lit = shown.top.trim() || shown.bottom.trim();        // per fpanels an all-blank report also darkens the labels
   const topLabel = st.mode === 'VS' ? 'ALT' : st.mode || '';
   const bottomLabel = st.mode === 'ALT' || st.mode === 'VS' ? 'VS' : '';
-  ctx.font = '700 15px system-ui, sans-serif'; ctx.fillStyle = lit ? RED : RED_OFF;
-  ctx.fillText(lit ? topLabel : '', DISPLAY.x + 32, DISPLAY.y + 45);
-  ctx.fillText(lit ? bottomLabel : '', DISPLAY.x + 32, DISPLAY.y + 120);
-  row(ctx, shown.top, DISPLAY.x + 70, DISPLAY.y + 15);
-  row(ctx, shown.bottom, DISPLAY.x + 70, DISPLAY.y + 90);
+  letters(ctx, lit ? topLabel : '', DISPLAY.x + 10, DISPLAY.y + 20);
+  letters(ctx, lit ? bottomLabel : '', DISPLAY.x + 10, DISPLAY.y + 95);
+  row(ctx, shown.top, DISPLAY.x + 84, DISPLAY.y + 15, view.raw?.slice(0, 5));
+  row(ctx, shown.bottom, DISPLAY.x + 84, DISPLAY.y + 90, view.raw?.slice(5, 10));
 
   // tuning knob
   disc(ctx, KNOB.x, KNOB.y, KNOB.r, '#2b3036');
@@ -141,14 +142,29 @@ export function controlPoint(kind, name) {
 // f top left, g middle.
 const SEGMENTS = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '' };
 
-function row(ctx, text, x, y) { for (let i = 0; i < 5; i++) digit(ctx, text[i] ?? ' ', x + i * 46, y); }
+// Six digit cells: an unknown one on the left, then the five the report drives. With raw bytes (display lab) each
+// cell also shows the byte it was sent, since the page can't know what an undocumented value lights up.
+function row(ctx, text, x, y, raw) {
+  digit(ctx, ' ', x, y, true);
+  for (let i = 0; i < 5; i++) {
+    digit(ctx, text[i] ?? ' ', x + (i + 1) * 38, y);
+    if (raw) { ctx.fillStyle = '#ffd166'; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(raw[i].toString(16).padStart(2, '0'), x + (i + 1) * 38 + 13, y + 68); }
+  }
+}
 
-function digit(ctx, ch, x, y) {
+// Three 16-segment letter cells: the label drawn as plain text over dim cell outlines (the page doesn't drive these).
+function letters(ctx, text, x, y) {
+  for (let i = 0; i < 3; i++) { ctx.strokeStyle = RED_OFF; ctx.lineWidth = 2; ctx.strokeRect(x + i * 22, y, 18, 32); }
+  ctx.fillStyle = RED; ctx.font = '700 22px ui-monospace, monospace';
+  for (let i = 0; i < 3; i++) if (text[i]) ctx.fillText(text[i], x + i * 22 + 9, y + 17);
+}
+
+function digit(ctx, ch, x, y, unknown = false) {
   const on = SEGMENTS[ch] ?? '';
-  const w = 30, h = 60, t = 6;
+  const w = 26, h = 56, t = 5;
   const seg = { a: [x + t, y, w - 2 * t, t], d: [x + t, y + h - t, w - 2 * t, t], g: [x + t, y + h / 2 - t / 2, w - 2 * t, t],
     f: [x, y + t, t, h / 2 - t], b: [x + w - t, y + t, t, h / 2 - t], e: [x, y + h / 2, t, h / 2 - t], c: [x + w - t, y + h / 2, t, h / 2 - t] };
-  for (const [name, [sx, sy, sw, sh]] of Object.entries(seg)) { ctx.fillStyle = on.includes(name) ? RED : RED_OFF; ctx.fillRect(sx, sy, sw, sh); }
+  for (const [name, [sx, sy, sw, sh]] of Object.entries(seg)) { ctx.fillStyle = on.includes(name) ? RED : unknown ? '#1c0b09' : RED_OFF; ctx.fillRect(sx, sy, sw, sh); }
 }
 
 function lever(ctx, box, title, upLabel, downLabel, pos) {

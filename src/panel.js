@@ -97,6 +97,21 @@ export class MultiPanel extends EventTarget {
   }
   /** Blank both rows and turn every light off. Per fpanels, an all-blank display also turns off the row labels. */
   clear() { Object.assign(this._target(), { top: '', bottom: '', leds: {} }); this._flush(); }
+  /**
+   * For testers: send these exact 12 bytes (top digits 0-4, bottom digits 5-9, light bits 10, spare 11) and keep
+   * sending them instead of what setDisplay()/setLeds() ask for, until stopRaw(). Values the public sources don't
+   * describe (anything but 0-9, 0x0E minus, 0x0F blank in the digit bytes) are allowed here on purpose, so you can see
+   * for yourself what your panel does with them. Nothing is known to be unsafe, but nothing is promised either.
+   */
+  sendRaw(bytes) {
+    const raw = new Uint8Array(REPORT_BYTES);
+    raw.set(Array.from(bytes, (b) => Math.max(0, Math.min(255, Number(b) | 0))).slice(0, REPORT_BYTES));
+    this.raw = raw;
+    this._flush();
+  }
+  /** Go back to showing what setDisplay()/setLeds() asked for. */
+  stopRaw() { this.raw = null; this.sent = null; this._flush(); }
+
   // While identify() shows the panel number, app updates are kept aside and shown when it ends.
   _target() { return this._identifyTimer ? this._keep : this.output; }
   /** What the panel shows right now (decoded from the last bytes it accepted), e.g. for an on-page mirror. */
@@ -115,7 +130,7 @@ export class MultiPanel extends EventTarget {
   // matches the last one sent is skipped, so apps can call setDisplay() every frame for free.
   async _flush() {
     if (this.sending || !this.connected) return;
-    const report = buildReport(this.output.top, this.output.bottom, this.output.leds);
+    const report = this.raw ? this.raw.slice() : buildReport(this.output.top, this.output.bottom, this.output.leds);
     if (this.sent && report.every((b, i) => b === this.sent[i])) return;
     this.sending = true;
     try {
