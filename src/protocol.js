@@ -111,7 +111,9 @@ export function decodeReport(bytes) {
   const u8 = toBytes(bytes);
   // Seen on Lewis's panel (Dec 27 2026): a digit byte shows its low nibble, so 0x13 shows 3 just like 0x03.
   // What the high nibble does, if anything, isn't known yet. The letter cells don't react to the digit bytes.
-  const row = (from) => Array.from(u8.slice(from, from + DIGITS), (b) => { const n = b & 0x0f; return n <= 9 ? String(n) : n === 0x0e ? '-' : ' '; }).join('');
+  // The minus is NOT low-nibble: 0x3E shows blank on Lewis's panel. Only the codes the sources give for minus
+  // (0x0E; 0xDE per fpanels; 0xEE per another project) are drawn as '-' until a tester confirms which work.
+  const row = (from) => Array.from(u8.slice(from, from + DIGITS), (b) => { const n = b & 0x0f; return n <= 9 ? String(n) : [0x0e, 0xde, 0xee].includes(b) ? '-' : ' '; }).join('');
   const leds = {};
   for (const [name, bit] of Object.entries(LEDS)) leds[name] = !!(u8[10] & bit);
   return { top: row(0), bottom: row(DIGITS), leds };

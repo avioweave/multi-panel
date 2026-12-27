@@ -72,6 +72,8 @@ test('feature report: 12 bytes = top row, bottom row, LED byte, spare 0', () => 
   assert.deepEqual(decodeReport(r), { top: ' 5000', bottom: ' -700', leds: { AP: true, HDG: false, NAV: false, IAS: false, ALT: true, VS: false, APR: false, REV: true } });
   // the other minus codes seen in the sources (0xDE fpanels, 0xEE another project) read back as minus too
   assert.equal(decodeReport(new Uint8Array([0xde, 0xee, 1, 2, 0x0a, 0, 0, 0, 0, 0, 0, 0])).top, '--12 ');
+  // seen on hardware: 0x3E is blank (the minus is not low-nibble), while 0x13 shows 3
+  assert.equal(decodeReport(new Uint8Array([0x3e, 0x13, 0x0e, 0, 0, 0, 0, 0, 0, 0, 0, 0])).top, ' 3-00');
 });
 
 test('connect: one chooser pick = one complete panel; display and lights reach it', async () => {
