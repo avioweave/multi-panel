@@ -106,6 +106,7 @@ function addLab(container, panel, label) {
     <fieldset class="group"><legend>Send these bytes</legend>
       <div class="byterow top"></div><div class="byterow bottom"></div><div class="byterow other"></div>
       <p><button type="button" class="send">Send these bytes</button>
+         <button type="button" class="off" title="Digits 0F (blank), lights 00, spare 00: the whole display goes dark">All off (reset)</button>
          <button type="button" class="stop">Back to autopilot</button></p>
     </fieldset>
     <fieldset class="group"><legend>Step one byte</legend>
@@ -155,6 +156,8 @@ function addLab(container, panel, label) {
     if (e.key === 'ArrowRight') { pause(); step(1); e.preventDefault(); }
     if (e.key === ' ') { timer ? pause() : auto(); e.preventDefault(); }
   });
+  // the lab's starting values: every digit blank, no lights, spare 0 (seen on hardware: the letters go dark too)
+  box.querySelector('.off').onclick = () => { pause(); inputs.forEach((el, i) => { el.value = i < 10 ? '0f' : '00'; }); send(read()); show(); log(`${label}: all off`); };
   box.querySelector('.stop').onclick = () => { pause(); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = '--'; log(`${label}: back to autopilot`); };
   container.append(box);
 }

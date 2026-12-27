@@ -76,7 +76,8 @@ find says what other values do, what drives the sixth (leftmost) digit, or what 
 sweep one byte from `00` to `FF` once a second, so you can see what your own panel does. In code that is
 `panel.sendRaw(bytes)` (12 bytes, kept on the panel until `panel.stopRaw()`). **Seen on hardware so far** (Lewis's panel, Dec 27 2026): a digit byte shows its **low nibble**: `0x13` shows 3,
 the same as `0x03`. What the high nibble does, if anything, is still unknown. The
-letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change. The spare 12th byte showed no visible
+letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change, but when every digit
+byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
 effect on its own (it may only matter combined with other bytes). The minus does **not** follow the low-nibble
 rule: `0x3E` shows blank. Still to check which of the codes the sources give for minus really work: `0x0E` (two sources), `0xDE`
 (fpanels), `0xEE` (another project). If you find something new (for
