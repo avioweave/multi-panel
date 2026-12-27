@@ -79,8 +79,7 @@ the same as `0x03`. What the high nibble does, if anything, is still unknown. Th
 letter cells are not affected by the top-row digit bytes: they stay lit while those bytes change, but when every digit
 byte is blank (`0F`) the letters go dark too, so the computer can turn them off but not choose them. The spare 12th byte showed no visible
 effect on its own (it may only matter combined with other bytes). The minus does **not** follow the low-nibble
-rule: `0x3E` shows blank. Still to check which of the codes the sources give for minus really work: `0x0E` (two sources), `0xDE`
-(fpanels), `0xEE` (another project). If you find something new (for
+rule: `0x3E` shows blank. `0x0E` shows a minus (dash). Still to check: `0xDE` (fpanels) and `0xEE` (another project). If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 
