@@ -109,7 +109,9 @@ export function buildReport(top, bottom, leds = {}) {
 // The reverse of buildReport, for page mirrors and the mock panel: what a report would light up.
 export function decodeReport(bytes) {
   const u8 = toBytes(bytes);
-  const row = (from) => Array.from(u8.slice(from, from + DIGITS), (b) => (b <= 9 ? String(b) : (b & 0x0f) === 0x0e ? '-' : ' ')).join('');
+  // Seen on Lewis's panel (Dec 27 2026): a digit byte shows its low nibble, so 0x13 shows 3 just like 0x03.
+  // What the high nibble does, if anything, isn't known yet.
+  const row = (from) => Array.from(u8.slice(from, from + DIGITS), (b) => { const n = b & 0x0f; return n <= 9 ? String(n) : n === 0x0e ? '-' : ' '; }).join('');
   const leds = {};
   for (const [name, bit] of Object.entries(LEDS)) leds[name] = !!(u8[10] & bit);
   return { top: row(0), bottom: row(DIGITS), leds };

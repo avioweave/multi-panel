@@ -74,7 +74,8 @@ find says what other values do, what drives the sixth (leftmost) digit, or what 
 
 **Display lab:** under each picture, "Display lab" lets you type any value into any of the 12 bytes and send it, or
 sweep one byte from `00` to `FF` once a second, so you can see what your own panel does. In code that is
-`panel.sendRaw(bytes)` (12 bytes, kept on the panel until `panel.stopRaw()`). If you find something new (for
+`panel.sendRaw(bytes)` (12 bytes, kept on the panel until `panel.stopRaw()`). **Seen on hardware so far** (Lewis's panel, Dec 27 2026): a digit byte shows its **low nibble**: `0x13` shows 3,
+the same as `0x03`. What the high nibble does, if anything, is still unknown. If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
 and a photo; it goes in the protocol table with "seen on hardware" as its source.
 

@@ -101,11 +101,16 @@ function addLab(container, panel, label) {
   box.className = 'lab';
   box.innerHTML = `<summary>Display lab: send raw bytes (find out what each value lights)</summary>
     <p class="hint">Digit bytes 0-9 show that digit, 0E a minus, 0F blank (per the sources). Anything else is
-      undocumented: try it and note what you see. "Sweep" steps one byte from 00 to FF once a second; the picture
-      shows the value sent under each digit. "Back to autopilot" returns the panel to normal.</p>
+      undocumented: try it and note what you see. Pick a byte to step through 00-FF: "Auto" steps once a second,
+      "Pause" stops on the current value, "◀ Prev" and "Next ▶" step one value by hand (the left and right arrow keys
+      do the same while the lab is open). The picture shows the value sent under each digit. "Back to autopilot"
+      returns the panel to normal.</p>
     <div class="bytes"></div>
     <p><button type="button" class="send">Send these bytes</button>
-       Sweep byte <select class="which"></select> <button type="button" class="sweep">Sweep 00 → FF</button>
+       Step byte <select class="which"></select>
+       <button type="button" class="prev" title="One value down (left arrow)">◀ Prev</button>
+       <button type="button" class="auto">▶ Auto</button>
+       <button type="button" class="next" title="One value up (right arrow)">Next ▶</button>
        <button type="button" class="stop">Back to autopilot</button> <span class="now"></span></p>`;
   const inputs = BYTE_NAMES.map((name, i) => {
     const l = document.createElement('label');
@@ -115,22 +120,27 @@ function addLab(container, panel, label) {
     return l.querySelector('input');
   });
   const read = () => inputs.map((el) => parseInt(el.value, 16) & 0xff || 0);
+  const which = () => Number(box.querySelector('.which').value);
+  const autoBtn = box.querySelector('.auto');
   let timer = null;
   const send = (bytes) => { panel.sendRaw(bytes); panel.userData.raw = Uint8Array.from(bytes); };
-  box.querySelector('.send').onclick = () => { clearInterval(timer); send(read()); log(`${label}: raw ${read().map((b) => b.toString(16).padStart(2, '0')).join(' ')}`); };
-  box.querySelector('.sweep').onclick = () => {
-    clearInterval(timer);
-    const i = Number(box.querySelector('.which').value);
-    let v = 0;
-    const stepOnce = () => {
-      inputs[i].value = v.toString(16).padStart(2, '0');
-      send(read());
-      box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${v.toString(16).padStart(2, '0')} (${v})`;
-      if (++v > 255) clearInterval(timer);
-    };
-    stepOnce(); timer = setInterval(stepOnce, 1000);
-  };
-  box.querySelector('.stop').onclick = () => { clearInterval(timer); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = ''; log(`${label}: back to autopilot`); };
+  const show = () => { const i = which(), v = read()[i]; box.querySelector('.now').textContent = `${BYTE_NAMES[i]} = ${v.toString(16).padStart(2, '0')} (${v})${timer ? '' : ' · paused'}`; };
+  // step the chosen byte by +1 / -1 (wrapping 00 <-> FF) and send
+  const step = (d) => { const i = which(); inputs[i].value = ((read()[i] + d + 256) % 256).toString(16).padStart(2, '0'); send(read()); show(); };
+  const pause = () => { clearInterval(timer); timer = null; autoBtn.textContent = '▶ Auto'; show(); };
+  const auto = () => { clearInterval(timer); timer = setInterval(() => step(1), 1000); autoBtn.textContent = '⏸ Pause'; send(read()); show(); };
+  box.querySelector('.send').onclick = () => { pause(); send(read()); show(); log(`${label}: raw ${read().map((b) => b.toString(16).padStart(2, '0')).join(' ')}`); };
+  autoBtn.onclick = () => (timer ? pause() : auto());
+  box.querySelector('.prev').onclick = () => { pause(); step(-1); };
+  box.querySelector('.next').onclick = () => { pause(); step(1); };
+  box.querySelector('.which').onchange = () => { pause(); };
+  document.addEventListener('keydown', (e) => {
+    if (!box.open || ['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') { pause(); step(-1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { pause(); step(1); e.preventDefault(); }
+    if (e.key === ' ') { timer ? pause() : auto(); e.preventDefault(); }
+  });
+  box.querySelector('.stop').onclick = () => { pause(); panel.stopRaw(); panel.userData.raw = null; box.querySelector('.now').textContent = ''; log(`${label}: back to autopilot`); };
   container.append(box);
 }
 
