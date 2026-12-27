@@ -97,8 +97,8 @@ then the last byte as **5 bits + 3 bits**. With usages (what each field is decla
 | feature 88-92 | 5 x 1 bit | **Button page, buttons 1-5**: the same usages as the five selector positions |
 | feature 93-95 | 3 x 1 bit | padding |
 
-So the "spare" byte is not padding: its low five bits are declared as the five selector positions. What the panel
-does with them is not known yet (no visible effect found so far). Asking the panel to read its display message back
+So the "spare" byte is not padding: its low five bits are declared as the five selector positions. Setting them
+changes nothing visible, even with digits lit (tested on Lewis's panel with 01, 02, 04, 08, 10). Asking the panel to read its display message back
 returns its 3-byte **input** state instead: `10 00 00` with the dial on CRS (confirmed), so a page can learn the
 selector position right after connecting, before anything is touched. If you find something new (for
 example a value that lights single segments, or the letter cells), please open an issue with the byte, the value
