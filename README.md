@@ -58,7 +58,14 @@ python3 -m http.server 8000     # then open http://localhost:8000/
 The page has a tiny pretend autopilot. Turn the selector to ALT, VS, IAS, HDG or CRS, and the knob changes that
 value; the buttons switch their own lights; with AP on, the pretend airplane follows the selected heading, altitude
 or vertical speed (and speed, with AUTO THROTTLE armed). The flaps lever moves the flaps one notch per push, and the
-trim wheel trims. A picture of each panel on the page mirrors its switches, digits and lights.
+trim wheel trims. A picture of each panel on the page mirrors its switches, digits and lights. The picture follows
+the real panel's layout: the selector reads ALT at the top, then VS, IAS, HDG on the left and CRS at the lower left;
+the big square white AP button sits beside a row of orange HDG, NAV, IAS, ALT, VS buttons, with APR and REV under
+HDG and NAV. The buttons themselves light up.
+
+Every picture can be clicked or dragged: drag around the selector or the knob to turn them, drag the trim wheel up
+or down, click a button, the switch or the lever. On a real panel's picture this works the pretend autopilot
+directly (a web page can't move the real switches); the real panel's own controls still win when you use them.
 
 Without a panel the page shows a **pretend panel** you can click (selector labels, the two halves of the knob,
 buttons, the switch, the lever, the trim wheel). Add `?mock=1` to the address for two pretend panels behind the

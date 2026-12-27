@@ -3,20 +3,29 @@
 // hitTest() turns a click on the picture into a control, so the demo can drive pretend panels with the mouse.
 export const PICTURE_W = 900, PICTURE_H = 320;
 
-const RED = '#ff4a2f', RED_OFF = '#331410', GREEN = '#6dff86', GREEN_OFF = '#1e3323';
-const SELECTOR = { x: 95, y: 135, r: 34, labelR: 66 };
-const MODE_ANGLES = { ALT: 195, VS: 232, IAS: 270, HDG: 308, CRS: 345 };   // degrees, screen coordinates
+const RED = '#ff4a2f', RED_OFF = '#331410';
+const AMBER = '#ffa53a', AMBER_OFF = '#4a3018', WHITE = '#f4f4ee', WHITE_OFF = '#4a4c50';
+const SELECTOR = { x: 105, y: 140, r: 34, labelR: 66 };
+// Real panel (Lewis, Dec 27 2026): ALT at the top, then VS, IAS, HDG on the left, CRS at the lower left.
+const MODE_ANGLES = { ALT: 270, VS: 240, IAS: 210, HDG: 180, CRS: 150 };   // degrees, screen coordinates (y down)
 const DISPLAY = { x: 185, y: 40, w: 320, h: 165 };
 const KNOB = { x: 585, y: 125, r: 46 };
 const BUTTON_NAMES = ['AP', 'HDG', 'NAV', 'IAS', 'ALT', 'VS', 'APR', 'REV'];
-const BUTTON = { x: 40, y: 238, w: 56, h: 52, gap: 70 };
+// Real panel: AP is a bigger square white button; to its right a top row HDG NAV IAS ALT VS and, under HDG and NAV,
+// a second row APR REV. The buttons themselves light up (AP white, the rest orange).
+const AP_BOX = { x: 40, y: 226, w: 78, h: 78 };
+const ROW = { x: 134, y: 226, w: 60, h: 34, gap: 68, row2: 270 };
 const ARM = { x: 690, y: 50, w: 70, h: 100 };
 const FLAPS = { x: 690, y: 180, w: 70, h: 115 };
 const TRIM = { x: 800, y: 50, w: 60, h: 245 };
 
 const at = (deg, r) => [SELECTOR.x + Math.cos(deg * Math.PI / 180) * r, SELECTOR.y + Math.sin(deg * Math.PI / 180) * r];
 const inBox = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-const buttonBox = (i) => ({ x: BUTTON.x + i * BUTTON.gap, y: BUTTON.y, w: BUTTON.w, h: BUTTON.h });
+const buttonBox = (i) => {
+  if (i === 0) return AP_BOX;                                          // AP
+  const top = i <= 5, col = top ? i - 1 : i - 6;                       // HDG..VS on top, APR REV underneath
+  return { x: ROW.x + col * ROW.gap, y: top ? ROW.y : ROW.row2, w: ROW.w, h: ROW.h };
+};
 
 /**
  * Draw the panel.
@@ -62,12 +71,13 @@ export function drawPicture(ctx, view) {
   ctx.fillStyle = '#c9d1d9'; ctx.font = '600 22px system-ui';
   ctx.fillText('↺', KNOB.x - 24, KNOB.y); ctx.fillText('↻', KNOB.x + 24, KNOB.y);
 
-  // eight buttons, each with its light along the top edge
+  // eight lit buttons: the whole cap glows when its light is on (AP white, the rest orange); pressed = outlined
   BUTTON_NAMES.forEach((name, i) => {
-    const b = buttonBox(i);
-    ctx.fillStyle = st.buttons?.[name] ? '#59616b' : '#2b3036'; roundRect(ctx, b.x, b.y, b.w, b.h, 6); ctx.fill();
-    ctx.fillStyle = shown.leds?.[name] ? GREEN : GREEN_OFF; roundRect(ctx, b.x + 8, b.y + 6, b.w - 16, 8, 3); ctx.fill();
-    ctx.fillStyle = '#e6edf3'; ctx.font = '700 14px system-ui'; ctx.fillText(name, b.x + b.w / 2, b.y + 33);
+    const b = buttonBox(i), on = !!shown.leds?.[name], ap = name === 'AP';
+    ctx.fillStyle = on ? (ap ? WHITE : AMBER) : (ap ? WHITE_OFF : AMBER_OFF); roundRect(ctx, b.x, b.y, b.w, b.h, 5); ctx.fill();
+    if (st.buttons?.[name]) { ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.fillStyle = on ? '#16191d' : '#c9d1d9'; ctx.font = `700 ${ap ? 18 : 14}px system-ui`;
+    ctx.fillText(name, b.x + b.w / 2, b.y + b.h / 2 + 1);
   });
 
   // auto throttle ARM / OFF switch and flaps lever
@@ -86,12 +96,27 @@ export function drawPicture(ctx, view) {
   ctx.restore();
 }
 
+// Shapes the demo needs for dragging: the selector and knob centers, the trim wheel box.
+export const GEOMETRY = { selector: SELECTOR, knob: KNOB, trim: TRIM };
+
+/** The selector position nearest to the angle (degrees, screen coordinates) of a point around the selector. */
+export function nearestMode(x, y) {
+  const deg = (Math.atan2(y - SELECTOR.y, x - SELECTOR.x) * 180 / Math.PI + 360) % 360;
+  let best = null, bestD = Infinity;
+  for (const [mode, d] of Object.entries(MODE_ANGLES)) {
+    const diff = Math.abs(((deg - d + 540) % 360) - 180);
+    if (diff < bestD) { bestD = diff; best = mode; }
+  }
+  return best;
+}
+
 /** What a click at picture coordinates (x, y) would operate, or null. */
 export function hitTest(x, y) {
   for (const [mode, deg] of Object.entries(MODE_ANGLES)) {
     const [lx, ly] = at(deg, SELECTOR.labelR);
     if (Math.hypot(x - lx, y - ly) < 20) return { kind: 'mode', mode };
   }
+  if (Math.hypot(x - SELECTOR.x, y - SELECTOR.y) <= SELECTOR.r + 6) return { kind: 'selector' };
   if (Math.hypot(x - KNOB.x, y - KNOB.y) <= KNOB.r) return { kind: 'knob', delta: x < KNOB.x ? -1 : 1 };
   for (let i = 0; i < BUTTON_NAMES.length; i++) if (inBox(buttonBox(i), x, y)) return { kind: 'button', name: BUTTON_NAMES[i] };
   if (inBox(ARM, x, y)) return { kind: 'autothrottle' };
