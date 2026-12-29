@@ -6,6 +6,8 @@ AvioWeave Multi Panel. Part of the AvioWeave family of browser-based flight simu
 collection of open-source libraries that connects physical flight simulator hardware to web browsers, enabling
 cross-platform cockpit integration without manufacturer-specific desktop software.
 
+**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+
 This library talks to a USB autopilot "multi panel" straight from a web page: it reads the mode selector, the
 tuning knob, the eight autopilot buttons, the AUTO THROTTLE switch, the flaps lever and the pitch trim wheel, and it
 sets the panel's two rows of five 7-segment digits and its eight button lights. Plain JavaScript modules (WebHID), no
