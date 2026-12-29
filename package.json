@@ -1,5 +1,5 @@
 {
-  "name": "@lewismoten/avioweave-multi-panel",
+  "name": "@avioweave/multi-panel",
   "version": "0.2.0",
   "description": "AvioWeave Multi Panel. Part of the AvioWeave family of browser-based flight simulator peripherals.",
   "type": "module",
@@ -27,10 +27,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lewismoten/avioweave-multi-panel.git"
+    "url": "git+https://github.com/avioweave/multi-panel.git"
   },
-  "homepage": "https://lewismoten.github.io/avioweave-multi-panel/",
+  "homepage": "https://avioweave.github.io/multi-panel/",
   "bugs": {
-    "url": "https://github.com/lewismoten/avioweave-multi-panel/issues"
+    "url": "https://github.com/avioweave/multi-panel/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -6,7 +6,7 @@ AvioWeave Multi Panel. Part of the AvioWeave family of browser-based flight simu
 collection of open-source libraries that connects physical flight simulator hardware to web browsers, enabling
 cross-platform cockpit integration without manufacturer-specific desktop software.
 
-**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+**See the family together:** [AvioWeave Sim](https://github.com/avioweave/sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://avioweave.github.io/sim/ All AvioWeave libraries: https://github.com/avioweave and https://avioweave.github.io/
 
 This library talks to a USB autopilot "multi panel" straight from a web page: it reads the mode selector, the
 tuning knob, the eight autopilot buttons, the AUTO THROTTLE switch, the flaps lever and the pitch trim wheel, and it
@@ -16,7 +16,7 @@ dependencies, no build step.
 Works with the **Logitech G Flight Multi Panel** (formerly Saitek Pro Flight Multi Panel), USB id `06A3:0D06`.
 Not made, endorsed or supported by Logitech; the names are used only to say which hardware this talks to.
 
-**Live demo:** https://lewismoten.github.io/avioweave-multi-panel/ (Chrome or Edge; works without a panel too)
+**Live demo:** https://avioweave.github.io/multi-panel/ (Chrome or Edge; works without a panel too)
 
 > Status: 0.2.0. Built from published protocol notes, then checked on a real panel with macOS and Chrome in December
 > 2026 (see Tested hardware and "What we learned on real hardware").
@@ -137,15 +137,15 @@ selector position is set, and falls back to waiting for the first touch if the b
 
 ## Install
 
-The package name is **`@lewismoten/avioweave-multi-panel`**. It is plain ES modules with no build step, so you can
+The package name is **`@avioweave/multi-panel`**. It is plain ES modules with no build step, so you can
 also copy the `src/` folder into your project, or install straight from GitHub (it is not on the npm registry yet):
 
 ```sh
-npm install github:lewismoten/avioweave-multi-panel
+npm install github:avioweave/multi-panel
 ```
 
 ```js
-import { MultiPanels } from '@lewismoten/avioweave-multi-panel';
+import { MultiPanels } from '@avioweave/multi-panel';
 ```
 
 ## Connect, show digits, read the knob
